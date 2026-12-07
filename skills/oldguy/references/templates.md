@@ -8,7 +8,8 @@ without changing what is checked. Every claim still cites real lines, under ever
 - The project's default is in `.oldguy/settings.json`, set by `/oldguy:templates` (`oldguy templates <id> [shape]`).
   No file means `explainer` at `16:9`, today's look.
 - The request may name one in plain words ("as tutor", "vertical", "square"). That overrides the default for this
-  video only. Vertical is `9:16`, square is `1:1`, wide is `16:9`.
+  video only. Vertical is `9:16`, square is `1:1`, wide is `16:9`. "Deep dive", "code walkthrough", "walk me
+  through the code", or a question about how data flows, what is saved where, or what is cached, all mean `codewalk`.
 - A name that is not a template: run `oldguy templates`, show the list and ask which one. Never guess.
 - In the scope step, before any chapter, record the choice for this video:
 

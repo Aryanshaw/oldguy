@@ -1,0 +1,36 @@
+{
+  "id": "codewalk",
+  "version": 1,
+  "title": "Code Walkthrough",
+  "description": "A deep dive from the outside in: what the feature does today, how it works, then a walkthrough where every step shows the code that does it and the service it runs on or touches, and a recap of what each service is for.",
+  "tags": [
+    "deep-dive",
+    "architecture",
+    "data-flow",
+    "captions"
+  ],
+  "shapes": [
+    "16:9"
+  ],
+  "default_shape": "16:9",
+  "speakers": [],
+  "narrator_voice": "af_heart",
+  "pace": {
+    "voice_speed": 0.9,
+    "line_gap_ms": 700,
+    "max_words_per_line": 24,
+    "captions": "line",
+    "visual_beat": "sentence",
+    "chapter_seconds": [
+      30,
+      60
+    ]
+  },
+  "assets": [],
+  "parts": [
+    "today",
+    "how",
+    "walkthrough",
+    "recap"
+  ]
+}
