@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import { ChatTab } from '@/components/ChatTab';
 import { Controls } from '@/components/Controls';
 import { ExportDialog } from '@/components/ExportDialog';
@@ -19,6 +19,7 @@ function Page({ store, manifest, onExport }: { store: Store; manifest: Manifest;
   const chapters = manifest.chapters;
   const player = usePlayer(chapters);
   const [captionsOn, toggleCaptions] = useCaptionsPref();
+  const stageWrap = useRef<HTMLDivElement>(null);
   const claudeConnected = useStore(store, (s) => s.claudeConnected);
   const failReasons = useStore(store, (s) => s.failReasons);
   const sent = useStore(store, (s) => s.sent);
@@ -38,8 +39,16 @@ function Page({ store, manifest, onExport }: { store: Store; manifest: Manifest;
         className="grid grid-cols-1 items-start gap-5 min-[1000px]:grid-cols-[minmax(0,1fr)_360px]"
       >
         <div className="flex min-w-0 flex-col gap-4">
-          <VideoStage player={player} chapters={chapters} captionsOn={captionsOn} shape={manifest.shape} />
-          <Controls player={player} chapters={chapters} captionsOn={captionsOn} onToggleCaptions={toggleCaptions} />
+          <div ref={stageWrap} data-stagewrap className="flex flex-col gap-4">
+            <VideoStage player={player} chapters={chapters} captionsOn={captionsOn} shape={manifest.shape} />
+            <Controls
+              player={player}
+              chapters={chapters}
+              captionsOn={captionsOn}
+              onToggleCaptions={toggleCaptions}
+              fullscreenTarget={stageWrap}
+            />
+          </div>
           <Timeline
             chapters={chapters}
             position={player.position}

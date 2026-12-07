@@ -66,3 +66,20 @@ body {
 .og-stripes-static {
   background: repeating-linear-gradient(135deg, #2a2417 0 12px, var(--color-og-black) 12px 24px);
 }
+
+/* Full screen: the stage and its controls fill the screen; the stage keeps its shape and fits the height. */
+[data-stagewrap]:fullscreen {
+  background: var(--color-og-cream);
+  padding: 24px 32px;
+  justify-content: center;
+}
+[data-stagewrap]:fullscreen [data-shape] {
+  /* the widest box of the video's shape that fits both the screen's width and its height above the controls */
+  width: min(100%, calc((100dvh - 128px) * var(--ratio)));
+  height: auto;
+  max-width: 100%;
+  margin-inline: auto;
+}
+[data-shape='16:9'] { --ratio: 1.7778; }
+[data-shape='9:16'] { --ratio: 0.5625; }
+[data-shape='1:1'] { --ratio: 1; }

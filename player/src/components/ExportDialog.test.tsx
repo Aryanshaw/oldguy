@@ -60,7 +60,7 @@ describe('ExportDialog', () => {
     const { user } = setup();
     await user.type(field(), 'C:\\Users\\me');
     await user.click(exportBtn());
-    expect(post).toHaveBeenCalledWith('C:\\Users\\me', 'full');
+    expect(post).toHaveBeenCalledWith('C:\\Users\\me', 'drafts');
   });
   it('Choose… opens the folder picker and fills the field', async () => {
     pick.mockResolvedValue({ dest: '/Users/me/Desktop' });
@@ -74,7 +74,7 @@ describe('ExportDialog', () => {
     post.mockResolvedValue({ file: 'a', files: ['a'], skipped: [] });
     const { user } = setup();
     await user.click(exportBtn());
-    expect(post).toHaveBeenCalledWith('/picked', 'full');
+    expect(post).toHaveBeenCalledWith('/picked', 'drafts');
     expect(await screen.findByText('Saved')).toBeInTheDocument();
   });
   it('a cancelled picker sends nothing and shows no error', async () => {
@@ -99,7 +99,7 @@ describe('ExportDialog', () => {
     const { user } = setup();
     await user.type(field(), '/Users/me/Out');
     await user.click(exportBtn());
-    expect(post).toHaveBeenCalledWith('/Users/me/Out', 'full');
+    expect(post).toHaveBeenCalledWith('/Users/me/Out', 'drafts');
     expect(await screen.findByText('Saved')).toBeInTheDocument();
     expect(screen.getByText('/d/x.html')).toBeInTheDocument();
     expect(screen.getByText('/d/x.mp4')).toBeInTheDocument();
@@ -114,36 +114,29 @@ describe('ExportDialog', () => {
     await screen.findByText('Saved');
     expect(screen.queryByText('Left out:')).toBeNull();
   });
-  it('a 409 shows the server text and Export drafts, which sends drafts', async () => {
-    post.mockRejectedValueOnce(new ApiError(409, 'Some chapters are drafts'));
-    post.mockResolvedValueOnce({ file: '/a', files: ['/a'], skipped: [] });
+  it('has one Export button, and it exports whatever is ready (drafts included)', async () => {
+    post.mockResolvedValue({ file: '/a', files: ['/a'], skipped: [] });
     const { user } = setup();
+    expect(screen.queryByRole('button', { name: 'Export drafts' })).toBeNull();
     await user.type(field(), '/a');
     await user.click(exportBtn());
-    expect(await screen.findByText('Some chapters are drafts')).toBeInTheDocument();
-    await user.click(screen.getByRole('button', { name: 'Export drafts' }));
     expect(post).toHaveBeenLastCalledWith('/a', 'drafts');
     expect(await screen.findByText('Saved')).toBeInTheDocument();
   });
-  it.each([400, 503])('a %i shows the server text and no Export drafts', async (status) => {
+  it.each([400, 409, 503])('a %i shows the server text', async (status) => {
     post.mockRejectedValue(new ApiError(status, `server said ${status}`));
     const { user } = setup();
     await user.type(field(), '/a');
     await user.click(exportBtn());
     expect(await screen.findByText(`server said ${status}`)).toBeInTheDocument();
-    expect(screen.queryByRole('button', { name: 'Export drafts' })).toBeNull();
   });
-  it('disables both buttons and reads Exporting while a request runs', async () => {
-    post.mockRejectedValueOnce(new ApiError(409, 'drafts'));
+  it('disables Export and reads Exporting while a request runs', async () => {
     let release: (v: { file: string; files: string[]; skipped: [] }) => void = () => {};
     post.mockReturnValueOnce(new Promise((r) => (release = r)));
     const { user } = setup();
     await user.type(field(), '/a');
     await user.click(exportBtn());
-    await user.click(await screen.findByRole('button', { name: 'Export drafts' }));
-    const busy = screen.getAllByRole('button', { name: 'Exporting' });
-    expect(busy).toHaveLength(2);
-    for (const b of busy) expect(b).toBeDisabled();
+    expect(screen.getByRole('button', { name: 'Exporting' })).toBeDisabled();
     release({ file: '/a', files: ['/a'], skipped: [] });
     await screen.findByText('Saved');
   });

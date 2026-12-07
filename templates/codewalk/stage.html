@@ -1,0 +1,16 @@
+<style>
+/* Code Walkthrough: the oldguy board (near-black, a faint warm grid), the scene on the full frame (system.mjs leaves
+   the bottom 180 px free), the line being said as a caption on a panel plate with a yellow edge, and the claim's
+   source as the brand's cream chip with a coral edge at the top right (as in Old Guy Tutor).
+   Brand palette (scene-kit/theme.css): yellow #F6C945, orange #FF8A1F, near-black #14110A, panel #2A2417,
+   off-white #FFF6DC, cream #FFF1CC, coral #FF6B57. Contrast: off-white on panel 14.28; near-black on cream 17.0. */
+#root { background: #14110A; }
+.cw-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(246, 201, 69, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(246, 201, 69, 0.05) 1px, transparent 1px); background-size: 48px 48px; }
+.og-cap { position: absolute; left: 200px; top: 912px; width: 1520px; box-sizing: border-box; padding: 18px 40px 22px; background: #2A2417; border: 3px solid #4A412C; border-left: 10px solid #F6C945; color: #FFF6DC; font: 500 38px/1.3 var(--og-font); text-align: center; opacity: 0; }
+.og-chip { position: absolute; right: 40px; top: 36px; max-width: 760px; box-sizing: border-box; padding: 6px 16px 8px 118px; border-radius: 10px; background: #FFF1CC; color: #14110A; border-left: 8px solid #FF6B57; font: 600 24px/1.3 var(--og-font-mono); font-variant-ligatures: none; overflow-wrap: anywhere; }
+.og-chip::before { content: "SOURCE"; position: absolute; left: 14px; top: 11px; font: 900 18px var(--og-font); letter-spacing: 0.12em; color: #B8402F; }
+</style>
+<div class="cw-grid"></div>
+<!-- oldguy:slot -->
+<!-- oldguy:captions -->
+<!-- oldguy:chips -->

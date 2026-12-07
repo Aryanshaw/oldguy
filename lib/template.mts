@@ -48,6 +48,9 @@ type Template = {
   tags?: string[];
   slots?: Partial<Record<Shape, SlotBox>>;
   shots?: boolean;
+  // The parts every video in this template tells, in order (codewalk: today, how, flow, code, infra). Each designed
+  // scene names its part with data-og-part="<part>"; the lesson check wants every part, in this order.
+  parts?: string[];
   dir: string;
 };
 
@@ -209,6 +212,11 @@ function validateTemplate(raw: unknown, dir: string): string[] {
   if (raw.background !== undefined && !numberIn(raw.background_seconds, 1, 36000)) errs.push('background_seconds must give the background loop\'s length in seconds');
   if (raw.background === undefined && raw.background_seconds !== undefined) errs.push('background_seconds needs a background');
   if (raw.shots !== undefined && typeof raw.shots !== 'boolean') errs.push('shots must be true or false');
+  if (raw.parts !== undefined) {
+    const parts = raw.parts;
+    const ok = Array.isArray(parts) && parts.length >= 2 && parts.length <= 8 && parts.every((x) => typeof x === 'string' && SLUG.test(x)) && new Set(parts).size === parts.length;
+    if (!ok) errs.push('parts must be 2 to 8 distinct slugs, in the order a video tells them');
+  }
   for (const name of REQUIRED_FILES) if (!fs.existsSync(path.join(dir, name))) errs.push(`${name} is missing from the template folder`);
   return errs;
 }

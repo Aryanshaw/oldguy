@@ -589,3 +589,34 @@ test('N-2: an export started while close() waits on poster work is answered 503 
   await closing;
   assert.deepEqual(fs.readdirSync(p.destDir), []);
 });
+
+test('captions: every chapter\'s cues are moved by the chapters before it and added as a default track', async (t) => {
+  const p = project(t, [['a', 'ready'], ['b', 'ready']]);
+  for (const [id, len, cue] of [['a', 2.5, 'first'], ['b', 3, 'second']]) {
+    const dir = path.join(p.slugDir, 'chapters', id);
+    fs.writeFileSync(path.join(dir, 'beats.json'), JSON.stringify({ durationS: len, beats: [] }));
+    fs.writeFileSync(path.join(dir, 'captions.vtt'), `WEBVTT\n\n00:00:00.500 --> 00:00:01.250\n${cue} line\n`);
+  }
+  let seen = null;
+  const exec = async (file, args) => {
+    const out = args[args.length - 1];
+    if (args.includes('mov_text')) seen = { args: [...args], vtt: fs.readFileSync(args[args.indexOf('-i', 4) + 1], 'utf8') };
+    fs.writeFileSync(out, args.includes('mov_text') ? 'CAPTIONED' : 'JOINED');
+  };
+  await run(p, { exec });
+  assert.equal(seen.vtt, 'WEBVTT\n\n00:00:00.500 --> 00:00:01.250\nfirst line\n\n00:00:03.000 --> 00:00:03.750\nsecond line\n');
+  assert.deepEqual(seen.args.slice(seen.args.indexOf('-disposition:s:0'), seen.args.indexOf('-disposition:s:0') + 2), ['-disposition:s:0', 'default']);
+  assert.equal(fs.readFileSync(path.join(p.destDir, 'demo.mp4'), 'utf8'), 'CAPTIONED');
+});
+
+test('captions: none are added when the template already draws them into the picture', async (t) => {
+  const p = project(t, [['a', 'ready']]);
+  const dir = path.join(p.slugDir, 'chapters', 'a');
+  fs.writeFileSync(path.join(dir, 'beats.json'), JSON.stringify({ durationS: 2, beats: [] }));
+  fs.writeFileSync(path.join(dir, 'captions.vtt'), 'WEBVTT\n\n00:00:00.500 --> 00:00:01.000\nhi\n');
+  fs.writeFileSync(path.join(p.slugDir, 'video.json'), JSON.stringify({ template: 'codewalk', shape: '16:9' }));
+  const f = fakeExec();
+  await run(p, { exec: f.exec });
+  assert.equal(f.calls.length, 1);
+  assert.equal(fs.readFileSync(path.join(p.destDir, 'demo.mp4'), 'utf8'), 'JOINED');
+});

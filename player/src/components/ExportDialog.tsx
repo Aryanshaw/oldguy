@@ -1,5 +1,5 @@
 import { useEffect, useId, useRef, useState } from 'react';
-import { ApiError, pickExportFolder, postExport } from '@/api/client';
+import { pickExportFolder, postExport } from '@/api/client';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 
@@ -24,7 +24,6 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
   const [dest, setDest] = useState(readDest);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [conflict, setConflict] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
 
   useEffect(() => {
@@ -32,7 +31,6 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
     if (!d) return;
     if (open && !d.open) {
       setError(null);
-      setConflict(false);
       setResult(null);
       d.showModal();
     } else if (!open && d.open) d.close();
@@ -42,7 +40,6 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
   async function choose(): Promise<string | null> {
     setBusy(true);
     setError(null);
-    setConflict(false);
     try {
       const { dest: picked } = await pickExportFolder();
       if (picked) setDest(picked);
@@ -55,13 +52,13 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
     }
   }
 
-  async function run(mode: 'full' | 'drafts') {
+  // One Export: it saves every chapter that is ready now, drafts included, so there is nothing to choose.
+  async function run() {
     let path = dest.trim();
     if (!path) path = (await choose()) ?? '';
     if (!path) return;
     if (!FULL_PATH.test(path)) {
       setError(BAD_PATH);
-      setConflict(false);
       return;
     }
     try {
@@ -73,11 +70,9 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
     setError(null);
     setResult(null);
     try {
-      setResult(await postExport(path, mode));
-      setConflict(false);
+      setResult(await postExport(path, 'drafts'));
     } catch (e) {
       setError(e instanceof Error ? e.message : String(e));
-      setConflict(e instanceof ApiError && e.status === 409);
     } finally {
       setBusy(false);
     }
@@ -93,7 +88,7 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
         method="dialog"
         onSubmit={(e) => {
           e.preventDefault();
-          if (!busy) void run('full');
+          if (!busy) void run();
         }}
         className="flex flex-col gap-3"
       >
@@ -148,11 +143,6 @@ export function ExportDialog({ open, onClose }: { open: boolean; onClose: () => 
             }}>
             Cancel
           </Button>
-          {conflict && (
-            <Button variant="plain" disabled={busy} onClick={() => void run('drafts')}>
-              {busy ? 'Exporting' : 'Export drafts'}
-            </Button>
-          )}
           <Button type="submit" variant="accent" disabled={busy}>
             {busy ? 'Exporting' : 'Export'}
           </Button>

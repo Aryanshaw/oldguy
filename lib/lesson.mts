@@ -4,6 +4,7 @@
 import fs from 'node:fs';
 import path from 'node:path';
 import { readOrder } from './chapter-scan.mts';
+import { templateOfVideo } from './settings.mts';
 
 // One thing that breaks a lesson rule: where ("video", a chapter id, "<id> sentence 2") and why.
 type LessonFinding = { id: string; reason: string };
@@ -13,7 +14,8 @@ type LessonFinding = { id: string; reason: string };
 type LessonChapter = { id: string; sentences: { text: string }[]; scenes: string[]; labels?: string[]; code?: boolean };
 
 // The whole video: the running example named in script.md (null when it names none) and the chapters in story order.
-type LessonInput = { example: string | null; chapters: LessonChapter[] };
+// `parts`: the template's parts in order, when it has them (each scene says its part with data-og-part).
+type LessonInput = { example: string | null; chapters: LessonChapter[]; parts?: string[] };
 
 // A sentence longer than this is two sentences.
 const MAX_SENTENCE_WORDS = 25;
@@ -120,10 +122,30 @@ function checkAcrossChapters(chapters: LessonChapter[]): LessonFinding[] {
   return out;
 }
 
+// A template with parts tells all of them, in its order: each chapter's scene names one part, a part never comes
+// back after a later one, and none is left out.
+function checkParts(chapters: LessonChapter[], parts: string[]): LessonFinding[] {
+  const out: LessonFinding[] = [];
+  let last = -1;
+  const seen = new Set<string>();
+  for (const c of chapters) {
+    const part = c.scenes.map((html) => /data-og-part="([a-z0-9-]+)"/.exec(html)?.[1]).find(Boolean);
+    const at = part ? parts.indexOf(part) : -1;
+    if (at < 0) { out.push({ id: c.id, reason: `its scene names no part; draw it as one of ${parts.join(', ')}` }); continue; }
+    if (at < last) out.push({ id: c.id, reason: `part "${part}" comes after "${parts[last]}"; the parts go ${parts.join(' → ')}` });
+    last = Math.max(last, at);
+    seen.add(part as string);
+  }
+  const missing = parts.filter((p) => !seen.has(p));
+  if (missing.length) out.push({ id: 'video', reason: `no chapter tells ${missing.join(', ')}; this template tells ${parts.join(' → ')}` });
+  return out;
+}
+
 // Checks a whole video against the lesson rules and returns every finding (none means it passes).
-function checkLesson({ example, chapters }: LessonInput): LessonFinding[] {
+function checkLesson({ example, chapters, parts }: LessonInput): LessonFinding[] {
   const out: LessonFinding[] = [];
   if (chapters.length === 0) return [{ id: 'video', reason: 'no chapters in order.json' }];
+  if (parts) out.push(...checkParts(chapters, parts));
   for (const c of chapters) out.push(...checkSentences(c), ...checkScreen(c));
   out.push(...checkAcrossChapters(chapters));
   const words = example ? exampleWords(example) : [];
@@ -203,7 +225,9 @@ function checkLessonFolder(slugDir: string): LessonFinding[] {
   const read = ids.map((id) => readChapter(slugDir, id));
   const broken = read.filter((r): r is LessonFinding => 'reason' in r);
   const chapters = read.filter((r): r is LessonChapter => !('reason' in r));
-  return [...broken, ...checkLesson({ example: readExample(slugDir), chapters })];
+  let parts: string[] | undefined;
+  try { parts = templateOfVideo(slugDir).parts; } catch { /* the template is the video command's to check */ }
+  return [...broken, ...checkLesson({ example: readExample(slugDir), chapters, parts })];
 }
 
 export { checkLesson, checkLessonFolder, sceneTexts, exampleWords, MAX_SENTENCE_WORDS, MAX_SENTENCES, MAX_LABEL_WORDS, MAX_RECAP_WORDS };

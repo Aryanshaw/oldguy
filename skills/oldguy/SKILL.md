@@ -170,7 +170,7 @@ of every rendered chapter, one per line, in story order (the storyboard's order,
 
 **Read:** [references/ask-loop.md](references/ask-loop.md)
 
-Run `oldguy listen` under Monitor and answer every event it prints: text with sources, a chapter only when the viewer clicks "Make this a video", built by a chapter subagent while you keep chatting.
+Run `oldguy listen` under Monitor and answer every event it prints: text with sources, a chapter only when the viewer clicks "Make this a video", built by a chapter subagent while you keep chatting. The answer goes to the page with `oldguy reply`; in this chat write only one short line, such as "Answer pushed.".
 
 **Gate:** every printed event has a reply or an ack, and `oldguy listen` is running until it prints `server_stopped`.
 

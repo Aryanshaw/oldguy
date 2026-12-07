@@ -34,6 +34,11 @@ An event stays open until it has a reply or an ack, so handle every one.
 | `export` | `oldguy ack <id>`: export runs on its own route. |
 | `remake` | `oldguy ack <id>`, then follow "Remake" in [templates.md](templates.md): a new video folder in the event's `template` and `shape`, built by chapter subagents, while this video stays up. When it is ready, reply in this page's chat, giving the new link. |
 
+**The page is where the answer goes.** An event comes from the oldguy page, so the viewer reads the answer in its
+Chat tab: put the whole answer in `oldguy reply`, never in this Claude Code chat. Here, write one short line per event
+and nothing more, such as "Answer pushed." or "Chapter <id> started.". Do not repeat the question, the answer or the
+sources here.
+
 Answer in the house voice: short, plain, beginner-friendly, every claim with its file and lines. When you cannot
 find something in the code, say so; never guess.
 
