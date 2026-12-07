@@ -30,7 +30,7 @@ export function ChatTab({ store, position, chapters }: Props) {
   useEffect(() => {
     const el = listRef.current;
     if (el) el.scrollTop = el.scrollHeight;
-  }, [thread]);
+  }, [thread, busy]);
 
   let lastClaude = -1;
   thread.forEach((e, i) => {
@@ -107,6 +107,20 @@ export function ChatTab({ store, position, chapters }: Props) {
               )}
             </div>
           ),
+        )}
+        {connected && thread.length > 0 && thread[thread.length - 1].role === 'viewer' && (
+          <div
+            role="status"
+            data-role="thinking"
+            className="bd flex items-center gap-2 self-start rounded-[14px_14px_14px_2px] bg-og-white px-3 py-2.5 sh"
+          >
+            <span className="flex gap-1" aria-hidden="true">
+              {[0, 150, 300].map((d) => (
+                <span key={d} className="size-2 animate-bounce rounded-full bg-og-orange" style={{ animationDelay: `${d}ms` }} />
+              ))}
+            </span>
+            <span className="text-[13px] font-bold">Claude is working on it</span>
+          </div>
         )}
         {asking.map((c) => (
           <div key={c.id} className="bd flex flex-col gap-2 rounded-[10px] bg-og-cream px-3 py-2">

@@ -223,3 +223,16 @@ describe('composer', () => {
     expect(screen.getByText('3501/4000')).toBeInTheDocument();
   });
 });
+
+describe('thinking loader', () => {
+  it('shows while the last message is the viewer\'s and Claude is connected, and not otherwise', async () => {
+    await setup([claude('c1', 'hi'), viewer('v1', 'how?')]);
+    expect(screen.getByText('Claude is working on it')).toBeInTheDocument();
+    cleanup();
+    await setup([viewer('v1', 'how?'), claude('c1', 'like this')]);
+    expect(screen.queryByText('Claude is working on it')).toBeNull();
+    cleanup();
+    await setup([viewer('v1', 'how?')], { connected: false });
+    expect(screen.queryByText('Claude is working on it')).toBeNull();
+  });
+});
