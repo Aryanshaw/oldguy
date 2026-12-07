@@ -7,6 +7,7 @@ import { promisify } from 'node:util';
 import { scanChapter, leavesFolder } from './chapter-scan.mts';
 import { safeChapterFile } from './range.mts';
 import type { Manifest, ManifestRow } from './manifest.mts';
+import { templateOfVideo } from './settings.mts';
 
 // An error that carries the HTTP status the server answers with.
 type HttpError = Error & { status: number };
@@ -29,6 +30,8 @@ type ExportOptions = {
   signal?: AbortSignal;
   fs?: PublishFs;
 };
+// A chapter that goes into the export: its video, its captions (if any) and its length.
+type Included = { row: ManifestRow; file: string; vtt: string | null; durationS: number | null };
 // The three output file names for one export number.
 type OutputNames = { mp4: string; script: string; sources: string };
 
@@ -53,16 +56,18 @@ function defaultExec(file: string, args: string[], opts: { signal?: AbortSignal 
 }
 
 // Sorts the manifest rows into the chapters to join (with their real file paths) and the ones left out (with a short reason).
-function pickChapters(manifest: Manifest, slugDir: string): { included: { row: ManifestRow; file: string }[]; skipped: Skipped[] } {
-  const included: { row: ManifestRow; file: string }[] = [];
+function pickChapters(manifest: Manifest, slugDir: string): { included: Included[]; skipped: Skipped[] } {
+  const included: Included[] = [];
   const skipped: Skipped[] = [];
   for (const row of manifest.chapters) {
     const dir = path.join(slugDir, 'chapters', row.id);
     if (row.status !== 'ready') { skipped.push({ id: row.id, reason: 'not ready' }); continue; }
-    if (scanChapter(dir).status !== 'ready') { skipped.push({ id: row.id, reason: 'files are not current' }); continue; }
+    const scan = scanChapter(dir);
+    if (scan.status !== 'ready') { skipped.push({ id: row.id, reason: 'files are not current' }); continue; }
     const real = safeChapterFile(dir, 'chapter.mp4');
     if (!real) { skipped.push({ id: row.id, reason: 'video file is not safe to read' }); continue; }
-    included.push({ row, file: real.path });
+    const vtt = safeChapterFile(dir, 'captions.vtt');
+    included.push({ row, file: real.path, vtt: vtt ? vtt.path : null, durationS: scan.durationS });
   }
   return { included, skipped };
 }
@@ -159,6 +164,48 @@ async function joinVideos({ ffmpeg, exec, list, tmpOut, knownPaths, signal }: {
   }
 }
 
+// A VTT time (00:00:01.500 or 00:01.500) in seconds, and back.
+function vttSeconds(t: string): number {
+  return t.split(':').reduce((sum, part) => sum * 60 + Number(part), 0);
+}
+function vttTime(s: number): string {
+  const ms = Math.round(s * 1000);
+  const pad = (n: number, w = 2) => String(n).padStart(w, '0');
+  return `${pad(Math.floor(ms / 3600000))}:${pad(Math.floor(ms / 60000) % 60)}:${pad(Math.floor(ms / 1000) % 60)}.${pad(ms % 1000, 3)}`;
+}
+
+// One VTT for the joined video: every chapter's cues, moved by the length of the chapters before it. Null when no
+// chapter has captions, or a length is unknown (the cues after it would land at the wrong time).
+// ponytail: offsets come from each chapter's narration length (beats.json); probe the mp4s if the render ever pads them.
+function joinedCaptions(included: Included[]): string | null {
+  if (!included.some((c) => c.vtt) || included.some((c) => c.durationS === null)) return null;
+  const cues: string[] = [];
+  let offset = 0;
+  for (const c of included) {
+    const text = c.vtt ? fs.readFileSync(c.vtt, 'utf8').replace(/\r/g, '') : '';
+    for (const block of text.split(/\n{2,}/)) {
+      const m = /^([\d:.]+) --> ([\d:.]+)[^\n]*\n([\s\S]+)$/m.exec(block.trim());
+      if (m) cues.push(`${vttTime(vttSeconds(m[1]) + offset)} --> ${vttTime(vttSeconds(m[2]) + offset)}\n${m[3].trim()}`);
+    }
+    offset += c.durationS as number;
+  }
+  return cues.length ? `WEBVTT\n\n${cues.join('\n\n')}\n` : null;
+}
+
+// Adds the captions to the joined video as a subtitle track that is on by default (the video is copied, not re-encoded).
+// ponytail: a track, not burned-in text: the usual ffmpeg build has no subtitles/drawtext filter. Burn in when it does.
+async function addCaptions({ ffmpeg, exec, joined, vtt, out, knownPaths, signal }: {
+  ffmpeg: string; exec: ExecFn; joined: string; vtt: string; out: string; knownPaths: string[]; signal: AbortSignal | undefined;
+}): Promise<void> {
+  try {
+    await exec(ffmpeg, ['-nostdin', '-y', '-i', joined, '-i', vtt, '-map', '0', '-map', '1', '-c', 'copy', '-c:s', 'mov_text',
+      '-metadata:s:s:0', 'language=eng', '-disposition:s:0', 'default', '-movflags', '+faststart', out], { signal, timeout: EXEC_TIMEOUT_MS });
+  } catch (err) {
+    assertNotStopped(signal);
+    throw httpError(500, `ffmpeg could not add the captions: ${failureReason(err, knownPaths)}`);
+  }
+}
+
 // Copies script.md and sources.json (only plain files) under their output names, never replacing a file.
 // Returns the names written and the ones missing; on any failure the ones already written are removed.
 function copyTexts(fsx: PublishFs, slugDir: string, base: string, names: OutputNames): { written: string[]; skipped: Skipped[] } {
@@ -229,14 +276,32 @@ async function exportVideo({ manifest, slugDir, destDir, ffmpeg = 'ffmpeg', exec
     }
     const list = path.join(listDir, 'list.txt');
     fs.writeFileSync(list, text);
-    const tmpOut = path.join(work, 'out.mp4');
+    let tmpOut = path.join(work, 'out.mp4');
     const knownPaths = [listDir, work, base, destDir, slugDir, fs.realpathSync(slugDir), ...included.map((c) => c.file)];
     await joinVideos({ ffmpeg, exec, list, tmpOut, knownPaths, signal });
+    // Always with captions, unless the template already draws them into the picture (codewalk, tutor ...).
+    const captions = inFrameCaptions(slugDir) ? null : joinedCaptions(included);
+    if (captions) {
+      const vtt = path.join(listDir, 'captions.vtt');
+      fs.writeFileSync(vtt, captions);
+      const withCaptions = path.join(work, 'captioned.mp4');
+      await addCaptions({ ffmpeg, exec, joined: tmpOut, vtt, out: withCaptions, knownPaths, signal });
+      tmpOut = withCaptions;
+    }
     const done = publish({ fsx, slugDir, base, slug: manifest.slug, tmpOut, start: firstFree(base, manifest.slug, 1), signal });
     return { file: done.file, files: done.files, skipped: [...skipped, ...done.skipped] };
   } finally {
     if (work) fs.rmSync(work, { recursive: true, force: true });
     fs.rmSync(listDir, { recursive: true, force: true });
+  }
+}
+
+// True when the video's template draws its captions into the frame, so a caption track would show them twice.
+function inFrameCaptions(slugDir: string): boolean {
+  try {
+    return templateOfVideo(slugDir).pace.captions !== 'none';
+  } catch {
+    return false;
   }
 }
 
