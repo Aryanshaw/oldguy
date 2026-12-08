@@ -12,7 +12,10 @@
 //   (client, service, worker, queue, cache, db, file, memory, model, external) and sets the colour.
 //
 // A chapter:
-//   part              'today' | 'how' | 'walkthrough' (needs `code`) | 'recap'
+//   part              'today' | 'how' | 'walkthrough' (needs `code`) | 'zoom' (architecture mode, needs `code` and
+//                     `inside`) | 'recap'
+//   inside?           zoom only: { map: <the overview FLOW>, node: <the service this chapter opens>, col, row }. FLOW
+//                     is then that service's own parts; the overview sits small in that free cell, the service lit.
 //   kicker, title, sentences   as in systemScene
 //   nodes             { <node id>: at }   the nodes this chapter shows and the sentence each comes in on (0 = from
 //                     the start). Every other node is left out; `dim: [ids]` shows nodes faded (a part this design
@@ -41,7 +44,9 @@ const GX = 90;         // between columns: arrows run here
 const GY = 56;
 const HEAD = 96;       // icon, name and note
 const ROW = 44;
-const PARTS = ['today', 'how', 'walkthrough', 'recap'];
+const PARTS = ['today', 'how', 'walkthrough', 'zoom', 'recap'];
+// The overview map a zoom chapter keeps in a free cell: where in the system this chapter is.
+const MAP = { head: 38, gap: 8, pad: 12 };
 
 function checkFlow(flow) {
   const nodes = flow?.nodes;
@@ -73,17 +78,38 @@ function clip(a, b) {
   return [cut(ca, a, cb), cut(cb, b, ca)];
 }
 
+// The small overview map: every service of the system as an icon in its place, the one this chapter opens lit in its colour.
+function mapHtml({ map, node }, box) {
+  const cols = Math.max(...map.nodes.map((n) => n.col)) + 1;
+  const rowsN = Math.max(...map.nodes.map((n) => n.row)) + 1;
+  const iw = box.w - 2 * MAP.pad; const ih = box.h - 2 * MAP.pad - MAP.head;
+  const bw = Math.floor((iw - MAP.gap * (cols - 1)) / cols);
+  const bh = Math.min(64, Math.floor((ih - MAP.gap * (rowsN - 1)) / rowsN));
+  if (bh < 26) fail('inside: the overview map does not fit its cell; use fewer grid rows in this chapter');
+  const here = map.nodes.find((n) => n.id === node);
+  const size = Math.min(36, bh - 10, bw - 10);
+  const top = MAP.pad + MAP.head + Math.round((ih - (bh * rowsN + MAP.gap * (rowsN - 1))) / 2);
+  const boxes = map.nodes.map((n) => `<div class="cw-map-box${n === here ? ' here' : ''}" style="left:${MAP.pad + n.col * (bw + MAP.gap)}px;top:${top + n.row * (bh + MAP.gap)}px;width:${bw}px;height:${bh}px;color:${KINDS[n.kind]}${n === here ? `;border-color:${KINDS[n.kind]}` : ''}">${icon(n.icon, size)}</div>`);
+  return `<div class="cw-map" id="cw-map" style="left:${box.x}px;top:${box.y}px;width:${box.w}px;height:${box.h}px"><div class="cw-map-head" style="color:${KINDS[here.kind]}">inside ${esc(here.label)}</div>${boxes.join('')}</div>`;
+}
+
 function flowScene(flow, chapter, root) {
   checkFlow(flow);
-  const { part, kicker, title, sentences, nodes: shown = {}, dim = [], rows = [], marks = [], edges = [], stat, code } = chapter ?? {};
+  const { part, kicker, title, sentences, nodes: shown = {}, dim = [], rows = [], marks = [], edges = [], stat, code, inside } = chapter ?? {};
   if (!PARTS.includes(part)) fail(`part must be one of ${PARTS.join(', ')}`);
   if (part === 'walkthrough' && !code) fail('a walkthrough chapter shows the code that makes its hops: give it a code panel, `on` the node that runs it');
+  if (part === 'zoom') {
+    if (!inside) fail('a zoom chapter opens one service of the overview: pass `inside: { map: <the overview FLOW>, node: <its id>, col, row }`');
+    if (!code) fail('a zoom chapter shows the code or config that runs inside the service: give it a code panel');
+    checkFlow(inside.map);
+    if (!inside.map.nodes.some((n) => n.id === inside.node)) fail(`inside: ${inside.node} is not a node of the overview map`);
+  } else if (inside) fail('`inside` is for zoom chapters only');
   if (!kicker || !title) fail('a chapter needs a kicker and a title');
   if (!Number.isInteger(sentences) || sentences < 1) fail('pass `sentences`: how many sentences the chapter has');
   const atOk = (v, what) => { if (!Number.isInteger(v) || v < 0 || v >= sentences) fail(`${what}: at ${v} must be a sentence index from 0 to ${sentences - 1}`); };
   const all = new Map(flow.nodes.map((n) => [n.id, n]));
-  const cols = Math.max(...flow.nodes.map((n) => n.col), stat?.col ?? 0, (code?.col ?? 0) + (code?.span ?? 1) - 1) + 1;
-  const rowsN = Math.max(...flow.nodes.map((n) => n.row), stat?.row ?? 0, code?.row ?? 0) + 1;
+  const cols = Math.max(...flow.nodes.map((n) => n.col), stat?.col ?? 0, (code?.col ?? 0) + (code?.span ?? 1) - 1, inside?.col ?? 0) + 1;
+  const rowsN = Math.max(...flow.nodes.map((n) => n.row), stat?.row ?? 0, code?.row ?? 0, inside?.row ?? 0) + 1;
   if (cols > 4 || rowsN > 3) fail('the grid is at most 4 columns and 3 rows');
   const cellW = Math.floor((RIGHT - LEFT - GX * (cols - 1)) / cols);
   const cellH = Math.floor((BOTTOM - TOP - GY * (rowsN - 1)) / rowsN);
@@ -131,6 +157,12 @@ function flowScene(flow, chapter, root) {
     free(stat.col, stat.row, 1, 'stat');
     if (!stat.big || String(stat.big).length > 12 || (stat.small && String(stat.small).length > 28)) fail('stat: big is at most 12 characters, small at most 28');
   }
+  if (inside) {
+    if (!(Number.isInteger(inside.col) && Number.isInteger(inside.row))) fail('inside: give the map a free cell (col, row)');
+    free(inside.col, inside.row, 1, 'inside');
+    if (stat && stat.col === inside.col && stat.row === inside.row) fail('inside: the map and the stat share a cell');
+    taken.add(`${inside.col},${inside.row}`);
+  }
   if (code) {
     atOk(code.at, 'code');
     free(code.col, code.row, code.span ?? 1, 'code');
@@ -177,7 +209,8 @@ function flowScene(flow, chapter, root) {
     }
     return true;
   };
-  const obstacles = [...used.map((n) => ({ id: n.id, box: n.box })), ...(codeBox ? [{ id: 'the code panel', box: codeBox }] : []), ...(stat ? [{ id: 'the stat', box: cell(stat.col, stat.row) }] : [])];
+  const obstacles = [...used.map((n) => ({ id: n.id, box: n.box })), ...(codeBox ? [{ id: 'the code panel', box: codeBox }] : []), ...(stat ? [{ id: 'the stat', box: cell(stat.col, stat.row) }] : []),
+    ...(inside ? [{ id: 'the overview map', box: cell(inside.col, inside.row) }] : [])];
   for (const [i, e] of edges.entries()) {
     const seg = clip(byId.get(e.from).box, byId.get(e.to).box);
     const hit = obstacles.find((o) => o.id !== e.from && o.id !== e.to && crosses(seg, o.box));
@@ -210,9 +243,15 @@ function flowScene(flow, chapter, root) {
 #cw .cw-code-head { height: 44px; padding: 0 14px; display: flex; justify-content: space-between; font: 700 24px/44px var(--og-font-mono); color: var(--og-orange); border-bottom: 3px solid var(--og-line); white-space: nowrap; }
 #cw .cw-on { font: 700 22px/44px var(--og-font); letter-spacing: 0.06em; text-transform: uppercase; }
 #cw .cw-code pre { margin: 10px 14px 0; font: 400 22px/31px var(--og-font-mono); color: var(--og-dim); white-space: pre-wrap; overflow-wrap: break-word; font-variant-ligatures: none; }
+#cw .cw-map { position: absolute; box-sizing: border-box; border: 2px dashed var(--og-line); }
+#cw .cw-map-head { position: absolute; left: ${MAP.pad}px; top: ${MAP.pad}px; height: ${MAP.head}px; font: 700 22px/${MAP.head}px var(--og-font); letter-spacing: 0.12em; text-transform: uppercase; white-space: nowrap; }
+#cw .cw-map-box { position: absolute; box-sizing: border-box; display: flex; align-items: center; justify-content: center; background: var(--og-panel); border: 2px solid var(--og-line); opacity: 0.4; }
+#cw .cw-map-box.here { opacity: 1; border-width: 4px; }
+#cw .cw-map-box svg { position: static; }
 #cw svg.cw-lines { position: absolute; left: 0; top: 0; overflow: visible; }
 </style>`;
   const out = [css, `<div id="cw" data-og-part="${part}">`, `<div class="cw-kicker">${esc(kicker)}</div>`, `<div class="cw-title">${esc(title)}</div>`];
+  if (inside) out.push(mapHtml(inside, cell(inside.col, inside.row)));
 
   const paths = edges.map((e, i) => {
     const [p, q] = clip(byId.get(e.from).box, byId.get(e.to).box);
@@ -270,6 +309,7 @@ function flowScene(flow, chapter, root) {
     ...used.flatMap((n) => n.rows.map((_, j) => `#cw-${n.id}-r${j}`)), ...(stat ? ['#cw-stat'] : []), ...(code ? ['#cw-code'] : []), '#cw .cw-hl'];
   t.push(`tl.set(${JSON.stringify(later.join(', '))}, {opacity: 0}, startS);`);
   t.push(`tl.from("#cw .cw-kicker, #cw .cw-title", {opacity: 0, y: -16, duration: 0.5, stagger: 0.12}, startS + 0.1);`);
+  if (inside) t.push(`tl.from("#cw-map", {opacity: 0, x: 24, duration: 0.5}, startS + 0.2);`);
   const first = used.filter((n) => !n.dim && n.at === 0).map((n) => `#cw-${n.id}`);
   t.push(`tl.from(${JSON.stringify(first.join(', '))}, {opacity: 0, scale: 0.94, duration: 0.45, stagger: 0.1}, startS + 0.3);`);
   // each sentence: older edges dim, the frame moves to what is new

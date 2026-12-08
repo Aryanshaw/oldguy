@@ -15,7 +15,8 @@ type LessonChapter = { id: string; sentences: { text: string }[]; scenes: string
 
 // The whole video: the running example named in script.md (null when it names none) and the chapters in story order.
 // `parts`: the template's parts in order, when it has them (each scene says its part with data-og-part).
-type LessonInput = { example: string | null; chapters: LessonChapter[]; parts?: string[] };
+// `exampleShare`: the share of chapters that must name the example, when a mode asks for less than EXAMPLE_SHARE.
+type LessonInput = { example: string | null; chapters: LessonChapter[]; parts?: string[]; exampleShare?: number };
 
 // A sentence longer than this is two sentences.
 const MAX_SENTENCE_WORDS = 25;
@@ -142,7 +143,7 @@ function checkParts(chapters: LessonChapter[], parts: string[]): LessonFinding[]
 }
 
 // Checks a whole video against the lesson rules and returns every finding (none means it passes).
-function checkLesson({ example, chapters, parts }: LessonInput): LessonFinding[] {
+function checkLesson({ example, chapters, parts, exampleShare = EXAMPLE_SHARE }: LessonInput): LessonFinding[] {
   const out: LessonFinding[] = [];
   if (chapters.length === 0) return [{ id: 'video', reason: 'no chapters in order.json' }];
   if (parts) out.push(...checkParts(chapters, parts));
@@ -152,9 +153,9 @@ function checkLesson({ example, chapters, parts }: LessonInput): LessonFinding[]
   if (words.length === 0) {
     out.push({ id: 'video', reason: 'script.md names no running example: add a line "example: <the one thing the video follows>"' });
   } else {
-    const allowed = chapters.length - Math.ceil(chapters.length * EXAMPLE_SHARE);
+    const allowed = chapters.length - Math.ceil(chapters.length * exampleShare);
     const unsaid = chapters.filter((c) => !namesExample(c.sentences.map((s) => s.text).join(' '), words));
-    if (unsaid.length > allowed) out.push({ id: 'video', reason: `the example "${example}" is not named in full in ${unsaid.map((c) => c.id).join(', ')}; follow it through at least ${Math.round(EXAMPLE_SHARE * 100)}% of chapters` });
+    if (unsaid.length > allowed) out.push({ id: 'video', reason: `the example "${example}" is not named in full in ${unsaid.map((c) => c.id).join(', ')}; follow it through at least ${Math.round(exampleShare * 100)}% of chapters` });
     const unseen = chapters.filter((c) => !namesExample(screenTexts(c).join(' '), words));
     if (unseen.length > allowed) out.push({ id: 'video', reason: `the example "${example}" is not on screen in ${unseen.map((c) => c.id).join(', ')}; show it where it is` });
     for (const c of chapters) {
@@ -179,15 +180,15 @@ function stringsIn(value: unknown): string[] {
   return [];
 }
 
-// Reads the running example from script.md's "example:" line; null when the file or the line is missing.
-function readExample(slugDir: string): string | null {
+// Reads a "<key>: value" line from script.md (the running example, the mode); null when the file or the line is missing.
+function readScriptLine(slugDir: string, key: string): string | null {
   let text: string;
   try {
     text = fs.readFileSync(path.join(slugDir, 'script.md'), 'utf8');
   } catch {
     return null;
   }
-  const m = /^example:\s*(.+)$/im.exec(text);
+  const m = new RegExp(`^${key}:\\s*(.+)$`, 'im').exec(text);
   return m ? m[1].trim() : null;
 }
 
@@ -225,9 +226,19 @@ function checkLessonFolder(slugDir: string): LessonFinding[] {
   const read = ids.map((id) => readChapter(slugDir, id));
   const broken = read.filter((r): r is LessonFinding => 'reason' in r);
   const chapters = read.filter((r): r is LessonChapter => !('reason' in r));
-  let parts: string[] | undefined;
-  try { parts = templateOfVideo(slugDir).parts; } catch { /* the template is the video command's to check */ }
-  return [...broken, ...checkLesson({ example: readExample(slugDir), chapters, parts })];
+  let template: ReturnType<typeof templateOfVideo> | undefined;
+  try { template = templateOfVideo(slugDir); } catch { /* the template is the video command's to check */ }
+  let parts = template?.parts;
+  let exampleShare: number | undefined;
+  const mode = readScriptLine(slugDir, 'mode');
+  if (mode && template) {
+    const m = template.modes?.[mode];
+    const names = Object.keys(template.modes ?? {});
+    if (!m) return [...broken, { id: 'video', reason: `script.md asks for mode "${mode}"; ${names.length ? `this template has ${names.join(', ')}` : 'this template has no modes'}` }];
+    parts = m.parts;
+    exampleShare = m.example_share;
+  }
+  return [...broken, ...checkLesson({ example: readScriptLine(slugDir, 'example'), chapters, parts, exampleShare })];
 }
 
 export { checkLesson, checkLessonFolder, sceneTexts, exampleWords, MAX_SENTENCE_WORDS, MAX_SENTENCES, MAX_LABEL_WORDS, MAX_RECAP_WORDS };

@@ -48,9 +48,12 @@ type Template = {
   tags?: string[];
   slots?: Partial<Record<Shape, SlotBox>>;
   shots?: boolean;
-  // The parts every video in this template tells, in order (codewalk: today, how, flow, code, infra). Each designed
+  // The parts every video in this template tells, in order (codewalk: today, how, walkthrough, recap). Each designed
   // scene names its part with data-og-part="<part>"; the lesson check wants every part, in this order.
   parts?: string[];
+  // Other shapes a video may take, chosen by a "mode: <name>" line in script.md (codewalk: architecture). A mode
+  // has its own parts, and may ask fewer chapters to name the running example (example_share, 0 to 1).
+  modes?: Record<string, { parts: string[]; example_share?: number }>;
   dir: string;
 };
 
@@ -216,6 +219,14 @@ function validateTemplate(raw: unknown, dir: string): string[] {
     const parts = raw.parts;
     const ok = Array.isArray(parts) && parts.length >= 2 && parts.length <= 8 && parts.every((x) => typeof x === 'string' && SLUG.test(x)) && new Set(parts).size === parts.length;
     if (!ok) errs.push('parts must be 2 to 8 distinct slugs, in the order a video tells them');
+  }
+  if (raw.modes !== undefined) {
+    const modes = raw.modes;
+    const partsOk = (p: unknown) => Array.isArray(p) && p.length >= 2 && p.length <= 8 && p.every((x) => typeof x === 'string' && SLUG.test(x)) && new Set(p).size === p.length;
+    const ok = modes !== null && typeof modes === 'object' && !Array.isArray(modes) && Object.entries(modes).every(([name, m]) => SLUG.test(name)
+      && m !== null && typeof m === 'object' && partsOk((m as { parts?: unknown }).parts)
+      && ((m as { example_share?: unknown }).example_share === undefined || numberIn((m as { example_share?: unknown }).example_share, 0, 1)));
+    if (!ok) errs.push('modes must map slugs to { parts: 2 to 8 distinct slugs, example_share?: 0 to 1 }');
   }
   for (const name of REQUIRED_FILES) if (!fs.existsSync(path.join(dir, name))) errs.push(`${name} is missing from the template folder`);
   return errs;
