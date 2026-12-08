@@ -34,6 +34,33 @@ that makes it beside the service that runs it.
 their places on a map, and the code panel sits beside the one that runs it. `systemScene` (lanes) when the stretch
 is about state inside a few parts: many reads and writes, data cards with their fields, what is kept in memory.
 
+**Architecture mode.** When the request is about the whole system ("walk me through our architecture", "how is
+this app built", "overview and then each service"), not one feature, write `mode: architecture` in `script.md`
+beside the `example:` line. The parts become:
+
+| Part | It answers | Drawn with |
+|---|---|---|
+| `today` | What does the system do for its users? | `flowScene` on the overview `FLOW` |
+| `how` | The overview: every service once, and the one request (the example) that crosses them. | `flowScene` on the overview `FLOW` |
+| `zoom` | One chapter (or two) per service, in the order the request reaches them: what is inside it, how its parts hand off, and the code or config that runs there. | `flowScene` on that service's own `FLOW`, with `inside` and `code` |
+| `recap` | The overview again, each service with its job, what it holds, and the setting that shapes it. | `flowScene` on the overview `FLOW` |
+
+A zoom chapter draws the service's own parts (its modules, its workers, its tables) as a FLOW of their own, and
+the services it talks to as nodes at the edge. `inside: { map: FLOW, node: 'api', col, row }` keeps the overview in a
+free cell of the grid
+(`col`, `row`), small, with that service lit, so the viewer always sees where in the system they are. Leave the
+top-right band free: the template's `file:line` chip is there.
+
+```js
+const SERVER = { nodes: [/* the server's own parts, and the services it talks to at the edge */] };
+flowScene(SERVER, { part: 'zoom', kicker, title, sentences: n, inside: { map: FLOW, node: 'server', col: 3, row: 1 },
+  nodes, edges, code: { at, on: 'handler', col: 0, row: 1, span: 3, file, from, to } }, repoRoot);
+``` Zoom into the services
+in the order the example request reaches them, so the deep dives still follow one path. In this mode the example
+needs to be named in only 30% of chapters (the overview, the recap, and the zooms it passes through); each zoom
+names its own service instead. The overview `FLOW` is the 4 × 3 grid: group a system with more parts ("workers",
+"the data stores"), and open each group in its zoom.
+
 ## 2. Before the storyboard: the walk sheet
 
 After the verify step, write `.oldguy/<slug>/walk.md`, one row for each hop the example makes. Read the code until
@@ -206,4 +233,4 @@ answer each one from the screen:
 
 If a frame can't answer its sentence's question, fix the scene. Don't fix it with more words.
 
-**Gate:** `oldguy lesson` passes with the four parts in order (today, how, walkthrough, recap), every chapter is drawn with `flowScene` from one shared `FLOW` or `systemScene` from one shared `SYSTEM`, every walkthrough chapter shows the hop, the code that makes it and the service it runs on together, every node and lane has the icon of what it really runs on, `walk.md` has a row for each hop with its payload, its reads and writes, and its failure plus one line per service with its sourced settings, every store the flow touches is drawn with its real fields, no sentence has a `speaker` or is over 24 words, and each chapter aims for 30 to 60 seconds.
+**Gate:** `oldguy lesson` passes with the four parts in order (today, how, walkthrough, recap; or today, how, zoom, recap with `mode: architecture`, every zoom with `inside` on the overview `FLOW` and its code), every chapter is drawn with `flowScene` from one shared `FLOW` (plus one per zoomed service) or `systemScene` from one shared `SYSTEM`, every walkthrough chapter shows the hop, the code that makes it and the service it runs on together, every node and lane has the icon of what it really runs on, `walk.md` has a row for each hop with its payload, its reads and writes, and its failure plus one line per service with its sourced settings, every store the flow touches is drawn with its real fields, no sentence has a `speaker` or is over 24 words, and each chapter aims for 30 to 60 seconds.

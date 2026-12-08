@@ -148,7 +148,7 @@ test('flowScene refuses no edge, no payload, an unknown icon, a shared cell, a l
   assert.throws(() => flowScene(FLOW, { ...flowChapter(), part: 'walkthrough' }, ROOT), /give it a code panel/);
   const off = { ...flowChapter(), part: 'walkthrough', code: { at: 1, on: 'redis', col: 0, row: 1, file: 'lib/hyperframes.mts', from: 1, to: 2 } };
   assert.throws(() => flowScene(FLOW, { ...off, nodes: { phone: 0, api: 0 }, rows: [], edges: [flowChapter().edges[0]] }, ROOT), /`on` must be a shown node/);
-  assert.throws(() => flowScene(FLOW, { ...flowChapter(), part: 'infra' }, ROOT), /part must be one of today, how, walkthrough, recap/);
+  assert.throws(() => flowScene(FLOW, { ...flowChapter(), part: 'infra' }, ROOT), /part must be one of today, how, walkthrough, zoom, recap/);
 });
 
 test('every shipped icon is safe to inline in a scene, and SOURCES.md names each brand icon', async () => {
@@ -178,4 +178,64 @@ test('the lesson check wants every part of the template, in order', async () => 
   assert.match(reasons([ch('a', 'how'), ch('b', 'today'), ch('c', 'flow')]), /part "today" comes after "how"/);
   assert.match(reasons([ch('a', 'today'), ch('c', 'flow')]), /no chapter tells how/);
   assert.match(reasons([ch('a', 'today'), { id: 'b', sentences: [{ text: 'So.' }], scenes: ['<div></div>'] }, ch('c', 'flow')]), /names no part/);
+});
+
+// ---- architecture mode: the system's map, then one zoomed chapter per service ----
+function zoomChapter() {
+  return {
+    ...flowChapter(), part: 'zoom', inside: { map: FLOW, node: 'redis', col: 2, row: 1 },
+    code: { at: 1, on: 'api', col: 0, row: 1, span: 2, file: 'lib/hyperframes.mts', from: 1, to: 2 },
+  };
+}
+
+test('a zoom chapter keeps the overview map in its corner, the service it opens lit', async () => {
+  const { flowScene } = await loadFlow();
+  const html = flowScene(FLOW, zoomChapter(), ROOT);
+  assert.match(html, /data-og-part="zoom"/);
+  assert.match(html, /id="cw-map"[^>]*><div class="cw-map-head"[^>]*>inside Redis</);
+  assert.equal((html.match(/class="cw-map-box/g) || []).length, 3, 'every service of the map');
+  assert.equal((html.match(/class="cw-map-box here"/g) || []).length, 1, 'one lit');
+  assert.match(html, /tl\.from\("#cw-map"/);
+});
+
+test('a zoom chapter needs the map, a node of it, and code; inside is for zoom only', async () => {
+  const { flowScene } = await loadFlow();
+  assert.throws(() => flowScene(FLOW, { ...zoomChapter(), inside: undefined }, ROOT), /pass `inside: \{ map/);
+  assert.throws(() => flowScene(FLOW, { ...zoomChapter(), code: undefined }, ROOT), /zoom chapter shows the code or config/);
+  assert.throws(() => flowScene(FLOW, { ...zoomChapter(), inside: { map: FLOW, node: 'kafka' } }, ROOT), /kafka is not a node of the overview map/);
+  assert.throws(() => flowScene(FLOW, { ...flowChapter(), inside: { map: FLOW, node: 'redis' } }, ROOT), /for zoom chapters only/);
+});
+
+test('"mode: architecture" in script.md switches the parts and asks fewer chapters for the example', (t) => {
+  const fs = require('node:fs');
+  const os = require('node:os');
+  const { checkLessonFolder } = require('../lib/lesson.mts');
+  const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'oldguy-arch-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  fs.mkdirSync(path.join(dir, 'specs')); fs.mkdirSync(path.join(dir, 'scenes'));
+  fs.writeFileSync(path.join(dir, 'video.json'), '{"template":"codewalk","shape":"16:9"}');
+  const parts = ['today', 'how', 'zoom', 'zoom', 'zoom', 'recap'];
+  const ids = parts.map((p, i) => `${p}-${i}`);
+  fs.writeFileSync(path.join(dir, 'order.json'), JSON.stringify({ chapters: ids }));
+  ids.forEach((id, i) => {
+    const says = i < 2 ? 'So the upload goes in.' : 'So this part works.';
+    fs.writeFileSync(path.join(dir, 'scenes', `${id}.html`), `<div data-og-part="${parts[i]}"><div>${i < 2 ? 'upload' : 'part'}</div><pre>x</pre></div>`);
+    fs.writeFileSync(path.join(dir, 'specs', `${id}.json`), JSON.stringify({ sentences: [{ text: says }, { text: 'It ends here.' }], scene: [{ piece: 'design', params: { file: `scenes/${id}.html` }, beat: 0 }] }));
+  });
+  const reasons = () => checkLessonFolder(dir).map((f) => f.reason).join(' | ');
+  fs.writeFileSync(path.join(dir, 'script.md'), 'example: upload\n');
+  assert.match(reasons(), /part "zoom"|names no part|no chapter tells walkthrough/, 'without the mode, a feature video is checked');
+  assert.match(reasons(), /not named in full/, 'and the example must be in 70%');
+  fs.writeFileSync(path.join(dir, 'script.md'), 'example: upload\nmode: architecture\n');
+  assert.equal(reasons(), '');
+  fs.writeFileSync(path.join(dir, 'script.md'), 'example: upload\nmode: tour\n');
+  assert.match(reasons(), /asks for mode "tour"; this template has architecture/);
+});
+
+test('the overview map takes a free cell, and no arrow runs behind it', async () => {
+  const { flowScene } = await loadFlow();
+  assert.throws(() => flowScene(FLOW, { ...zoomChapter(), inside: { map: FLOW, node: 'redis' } }, ROOT), /give the map a free cell/);
+  assert.throws(() => flowScene(FLOW, { ...zoomChapter(), inside: { map: FLOW, node: 'redis', col: 1, row: 0 } }, ROOT), /inside: col 1, row 0 has a node/);
+  const c = zoomChapter(); c.inside = { map: FLOW, node: 'redis', col: 1, row: 1 };
+  assert.throws(() => flowScene(FLOW, c, ROOT), /code: col 1, row 1 has a node/);
 });
