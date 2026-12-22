@@ -11,9 +11,10 @@ import type { Template } from './template.mts';
 
 // One source a chapter cites: where it lives, which lines, and the exact text quoted from them.
 type ChapterSource = { id: string; file: string; lines: [number, number]; quote: string };
-// One narrated sentence: a claim must cite sources, a framing sentence carries no claim. `speaker` names the template
+// One narrated sentence: a claim must cite sources, a framing sentence carries no claim, a basics sentence is
+// general context (only in a template with `basics`). `speaker` names the template
 // character who says it; it is absent for the narrator.
-type ChapterSentence = { text: string; kind: 'claim' | 'framing'; source_ids: string[]; speaker?: string };
+type ChapterSentence = { text: string; kind: 'claim' | 'framing' | 'basics'; source_ids: string[]; speaker?: string };
 // One scene piece shown while a sentence is spoken: the piece name, its params and the sentence index it starts on.
 // `word`, when given, starts the piece on that word of its sentence instead of the sentence's start.
 type ChapterScene = { piece: string; params: unknown; beat: number; word?: string };

@@ -4,7 +4,7 @@
 import { spokenWords } from './template-checks.mts';
 
 // One spoken line: its time span, its speaker (absent for the narrator), its kind and the sources a claim cites.
-type TimedLine = { text: string; start: number; end: number; speaker?: string; kind: 'claim' | 'framing'; chips: string[] };
+type TimedLine = { text: string; start: number; end: number; speaker?: string; kind: 'claim' | 'framing' | 'basics'; chips: string[] };
 // One spoken word: the line it belongs to, the text shown, and its time span.
 type TimedWord = { line: number; text: string; start: number; end: number };
 // Everything a stage needs to place things in time.

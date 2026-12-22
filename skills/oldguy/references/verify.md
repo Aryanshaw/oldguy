@@ -40,6 +40,7 @@ Every sentence in the narration is one of two kinds:
 
 - `claim`: says something about the code. Needs one or more `source_ids`, each a source in the same chapter.
 - `framing`: a greeting, a transition, a reassurance. It makes no statement about the code, so it has no sources.
+- `basics`: general context the source never states, only in a template that allows it (`planwalk`). No sources.
 - Any other kind, a claim with no sources, or an unknown source id fails the audit. Never label a claim as
   `framing` to dodge a missing source: find the source or drop the sentence.
 

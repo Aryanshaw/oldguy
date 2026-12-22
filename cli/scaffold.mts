@@ -10,7 +10,7 @@ Creates <dir>/chapters/<id>/ with chapter.json and narration.txt, then prints th
 spec.json:
   {"id": "What if it fails?", "title": "What if it fails?",
    "sources":   [{"id": "s1", "file": "app/jobs.py", "lines": [10, 14], "quote": "exact text on those lines"}],
-   "sentences": [{"text": "exactly one sentence", "kind": "claim" | "framing", "source_ids": ["s1"]}],
+   "sentences": [{"text": "exactly one sentence", "kind": "claim" | "framing" | "basics" (only in a template with basics), "source_ids": ["s1"]}],
    "scene":     [{"piece": "title", "params": {...}, "beat": 0}]}
 The id is slugged (a-z, 0-9, single hyphens, no leading digits, at most 60 characters); an existing chapter is never overwritten.
 Pieces and their params:

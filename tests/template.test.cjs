@@ -144,3 +144,8 @@ test('KOKORO_VOICES matches what the pinned Hyperframes lists', { skip: !process
   const out = execFileSync('npx', ['--yes', 'hyperframes@0.8.112', 'tts', '--list'], { encoding: 'utf8' });
   assert.deepEqual(parseVoiceList(out), [...KOKORO_VOICES]);
 });
+
+test('basics must be true or false', (t) => {
+  assert.match(problems(t, (raw) => { raw.basics = 'yes'; }).join('\n'), /basics must be true or false/);
+  assert.deepEqual(problems(t, (raw) => { raw.basics = true; }), []);
+});

@@ -267,3 +267,14 @@ test('checkCitation: a chat source must name a real file inside the root and lin
     fs.rmSync(root, { recursive: true, force: true });
   }
 });
+
+test('a basics sentence passes only in a template that takes them, and cites nothing', () => {
+  const { loadTemplate } = require('../lib/template.mts');
+  const run = (sentence, template) => audit({ root: __dirname, sources: [], sentences: [sentence], template }).failures;
+  const basics = { text: 'A deposit is money paid before you get the thing.', kind: 'basics', source_ids: [] };
+  const takes = { ...loadTemplate('explainer'), basics: true };
+  assert.deepEqual(run(basics, takes), []);
+  assert.match(run(basics, loadTemplate('explainer'))[0].reason, /takes no "basics" sentences/);
+  assert.match(run(basics, undefined)[0].reason, /takes no "basics" sentences/);
+  assert.match(run({ ...basics, source_ids: ['s1'] }, takes)[0].reason, /cites nothing/);
+});

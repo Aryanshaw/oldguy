@@ -55,6 +55,9 @@ type Template = {
   parts?: string[];
   // true: the video lists the ways the feature breaks in breaks.json and shows how each one ends (lib/breaks.mts).
   breaks?: boolean;
+  // true: a sentence may be of kind "basics" (general context with no source), and a video walks a whole plan
+  // (lib/plan-walk.mts).
+  basics?: boolean;
   // The template's own lesson limits: words per label, words drawn per scene (code editors aside), sentences per
   // chapter, and dry_run: true when at least half the chapters must run real code by hand (data-og-dry).
   lesson?: LessonLimits;
@@ -223,6 +226,7 @@ function validateTemplate(raw: unknown, dir: string): string[] {
   if (raw.background === undefined && raw.background_seconds !== undefined) errs.push('background_seconds needs a background');
   if (raw.shots !== undefined && typeof raw.shots !== 'boolean') errs.push('shots must be true or false');
   if (raw.breaks !== undefined && typeof raw.breaks !== 'boolean') errs.push('breaks must be true or false');
+  if (raw.basics !== undefined && typeof raw.basics !== 'boolean') errs.push('basics must be true or false');
   if (raw.lesson !== undefined) {
     const l = raw.lesson;
     const whole = (v: unknown, lo: number, hi: number) => v === undefined || (Number.isInteger(v) && numberIn(v, lo, hi));

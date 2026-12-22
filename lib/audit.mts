@@ -177,10 +177,15 @@ function checkCodeCard(root: string, params: CodeCardParams | null | undefined, 
   return failures;
 }
 
-// Returns every reason one sentence fails; only the exact kind "framing" is exempt from needing sources.
-function checkSentence(sentence: AuditSentence, knownIds: Set<unknown>): string[] {
+// Returns every reason one sentence fails; only the exact kinds "framing" and, in a template with `basics`, "basics"
+// are exempt from needing sources.
+function checkSentence(sentence: AuditSentence, knownIds: Set<unknown>, basics: boolean): string[] {
   const reasons: string[] = [];
   if (sentence.kind === 'framing') return reasons;
+  if (sentence.kind === 'basics') {
+    if (!basics) return ['this template takes no "basics" sentences'];
+    return Array.isArray(sentence.source_ids) && sentence.source_ids.length ? ['a basics sentence cites nothing; use "claim" for what the source says'] : reasons;
+  }
   // anything else is held to the claim rule, so a typo cannot slip past the check
   const ids: unknown[] = Array.isArray(sentence.source_ids) ? sentence.source_ids : [];
   if (ids.length === 0) reasons.push('claim has no source ids');
@@ -201,7 +206,7 @@ function audit({ root, sources, sentences, scene = [], template }: AuditInput): 
     if (reason) failures.push({ id: String(source.id), reason });
   }
   sentences.forEach((sentence, index) => {
-    for (const reason of checkSentence(sentence, knownIds)) failures.push({ id: `sentence ${index}`, reason });
+    for (const reason of checkSentence(sentence, knownIds, template?.basics === true)) failures.push({ id: `sentence ${index}`, reason });
   });
   (Array.isArray(scene) ? scene : []).forEach((entry: SceneEntry | null | undefined, index: number) => {
     if (entry && entry.piece === 'code-card') failures.push(...checkCodeCard(root, entry.params, index));
