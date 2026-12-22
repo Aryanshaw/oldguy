@@ -119,6 +119,7 @@ nav { display: flex; align-items: center; justify-content: space-between; gap: 2
 /* footer game */
 .game-head { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 24px; padding: 48px 4vw 18px; background: var(--og-cream); }
 .game-head h2 { font-size: clamp(30px, 4.2vw, 52px); }
+.game-head .or { color: var(--og-orange-ink); }
 .keys { margin-left: auto; font-size: 14px; font-weight: 700; line-height: 1.8; text-align: right; }
 kbd { font: 700 12px var(--og-mono); background: var(--og-black); color: var(--og-cream); border-radius: 5px; padding: 2px 7px; }
 #arena { position: relative; height: clamp(360px, 56vh, 480px); background: #B1DCFC; border-block: 4px solid var(--og-black); user-select: none; -webkit-user-select: none; }

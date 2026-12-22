@@ -24,7 +24,8 @@ The values live in `site/brand.css` as `--og-*` variables.
 | Name | Hex | Use |
 |---|---|---|
 | Yellow | `#F6C945` | The wordmark tag, highlights, his shirt |
-| Orange | `#FF8A1F` | The main button, emphasis in headlines |
+| Orange | `#FF8A1F` | The main button, emphasis in headlines on dark |
+| Orange ink | `#B04C09` | Orange text on cream; the bright orange is only 2.1:1 there |
 | Black | `#14110A` | Dark surfaces, text on light, every border |
 | Cream | `#FFF1CC` | Light surfaces, text on dark |
 | Coral | `#FF6B57` | Errors, cut citations, danger |
