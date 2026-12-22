@@ -13,13 +13,14 @@ type LessonFinding = { id: string; reason: string };
 
 // One chapter as the lesson check reads it: its sentences, the text of each scene file it designs, the labels its
 // ready pieces show, and whether it puts code on screen (a code card, or code in a designed scene).
-type LessonChapter = { id: string; sentences: { text: string }[]; scenes: string[]; labels?: string[]; code?: boolean };
+type LessonChapter = { id: string; sentences: { text: string; kind?: string }[]; scenes: string[]; labels?: string[]; code?: boolean };
 
 // The whole video: the running example named in script.md (null when it names none) and the chapters in story order.
 // `parts`: the template's parts in order, when it has them (each scene says its part with data-og-part).
 // `limits`: the template's own limits, when it sets any.
 // `exampleShare`: the share of chapters that must name the example, when a mode asks for less than EXAMPLE_SHARE.
-type LessonInput = { example: string | null; chapters: LessonChapter[]; parts?: string[]; exampleShare?: number; limits?: LessonLimits };
+// `basics`: the template takes "basics" sentences, which have their own places.
+type LessonInput = { example: string | null; chapters: LessonChapter[]; parts?: string[]; exampleShare?: number; limits?: LessonLimits; basics?: boolean };
 
 // A sentence longer than this is two sentences.
 const MAX_SENTENCE_WORDS = 25;
@@ -71,10 +72,10 @@ function screenTexts(chapter: LessonChapter): string[] {
   return [...chapter.scenes.flatMap(sceneTexts), ...(chapter.labels ?? [])];
 }
 
-// The text a viewer reads in a scene, one entry per run of text between tags; styles, scripts and code are left out
-// because code is shown as it is in the repository.
+// The text a viewer reads in a scene, one entry per run of text between tags; styles, scripts, code and a document
+// shown as it is (<og-doc>) are left out.
 function sceneTexts(html: string): string[] {
-  const bare = html.replace(/<(style|script|pre|code)\b[\s\S]*?<\/\1>/gi, ' ');
+  const bare = html.replace(/<(style|script|pre|code|og-doc)\b[\s\S]*?<\/\1>/gi, ' ');
   return bare.split(/<[^>]*>/).map((t) => t.replace(/&[a-z]+;|&#\d+;/gi, ' ').replace(/\s+/g, ' ').trim()).filter(Boolean);
 }
 
@@ -128,6 +129,22 @@ function checkAcrossChapters(chapters: LessonChapter[]): LessonFinding[] {
   return out;
 }
 
+// The part a chapter's scene says it tells; undefined when it names none.
+function partOf(chapter: LessonChapter): string | undefined {
+  return chapter.scenes.map((html) => /data-og-part="([a-z0-9-]+)"/.exec(html)?.[1]).find(Boolean);
+}
+
+// "basics" sentences are general context with no source, so they stay where a viewer expects them: the basics part,
+// and one in a step that needs a term not yet explained.
+function checkBasics(chapters: LessonChapter[]): LessonFinding[] {
+  return chapters.flatMap((c) => {
+    const n = c.sentences.filter((s) => s.kind === 'basics').length;
+    const part = partOf(c);
+    if (n === 0 || part === 'basics' || (part === 'step' && n === 1)) return [];
+    return [{ id: c.id, reason: `${n} basics sentence${n === 1 ? '' : 's'} here; they belong in the basics part, or once in a step` }];
+  });
+}
+
 // A template with parts tells all of them, in its order: each chapter's scene names one part, a part never comes
 // back after a later one, and none is left out.
 function checkParts(chapters: LessonChapter[], parts: string[]): LessonFinding[] {
@@ -135,7 +152,7 @@ function checkParts(chapters: LessonChapter[], parts: string[]): LessonFinding[]
   let last = -1;
   const seen = new Set<string>();
   for (const c of chapters) {
-    const part = c.scenes.map((html) => /data-og-part="([a-z0-9-]+)"/.exec(html)?.[1]).find(Boolean);
+    const part = partOf(c);
     const at = part ? parts.indexOf(part) : -1;
     if (at < 0) { out.push({ id: c.id, reason: `its scene names no part; draw it as one of ${parts.join(', ')}` }); continue; }
     if (at < last) out.push({ id: c.id, reason: `part "${part}" comes after "${parts[last]}"; the parts go ${parts.join(' → ')}` });
@@ -148,10 +165,11 @@ function checkParts(chapters: LessonChapter[], parts: string[]): LessonFinding[]
 }
 
 // Checks a whole video against the lesson rules and returns every finding (none means it passes).
-function checkLesson({ example, chapters, parts, exampleShare = EXAMPLE_SHARE, limits = {} }: LessonInput): LessonFinding[] {
+function checkLesson({ example, chapters, parts, exampleShare = EXAMPLE_SHARE, limits = {}, basics }: LessonInput): LessonFinding[] {
   const out: LessonFinding[] = [];
   if (chapters.length === 0) return [{ id: 'video', reason: 'no chapters in order.json' }];
   if (parts) out.push(...checkParts(chapters, parts));
+  if (basics) out.push(...checkBasics(chapters));
   for (const c of chapters) out.push(...checkSentences(c, limits.sentences ?? MAX_SENTENCES), ...checkScreen(c, limits));
   out.push(...checkAcrossChapters(chapters));
   const words = example ? exampleWords(example) : [];
@@ -169,7 +187,7 @@ function checkLesson({ example, chapters, parts, exampleShare = EXAMPLE_SHARE, l
     }
   }
   const withCode = chapters.filter((c) => c.code || c.scenes.some((html) => /<pre\b/i.test(html))).length;
-  if (withCode < Math.ceil(chapters.length * CODE_SHARE)) out.push({ id: 'video', reason: `real code is on screen in ${withCode} of ${chapters.length} chapters; show it in at least half` });
+  if (withCode < Math.ceil(chapters.length * (limits.code_share ?? CODE_SHARE))) out.push({ id: 'video', reason: `real code is on screen in ${withCode} of ${chapters.length} chapters; show it in at least half` });
   const dry = chapters.filter((c) => c.scenes.some((html) => html.includes('data-og-dry='))).length;
   if (limits.dry_run && dry < Math.ceil(chapters.length * CODE_SHARE)) out.push({ id: 'video', reason: `the code is run by hand in ${dry} of ${chapters.length} chapters; do a dry run in at least half` });
   const last = chapters[chapters.length - 1].sentences.at(-1);
@@ -208,7 +226,7 @@ function readChapter(slugDir: string, id: string): LessonChapter | LessonFinding
     return { id, reason: `specs/${id}.json is missing or not JSON` };
   }
   const sentences = (Array.isArray(spec.sentences) ? spec.sentences : [])
-    .map((s: { text?: unknown }) => ({ text: typeof s?.text === 'string' ? s.text : '' }));
+    .map((s: { text?: unknown; kind?: unknown }) => ({ text: typeof s?.text === 'string' ? s.text : '', kind: typeof s?.kind === 'string' ? s.kind : undefined }));
   const entries: { piece?: unknown; params?: unknown }[] = Array.isArray(spec.scene) ? spec.scene : [];
   const labels = entries.filter((e) => e?.piece !== 'design' && e?.piece !== 'code-card').flatMap((e) => stringsIn(e?.params));
   const code = entries.some((e) => e?.piece === 'code-card');
@@ -247,7 +265,7 @@ function checkLessonFolder(slugDir: string): LessonFinding[] {
   }
   // a mode draws with its own parts and builders, so only the plain video lists its breaks
   const breaks = template?.breaks && !mode ? checkBreaks(slugDir, chapters) : [];
-  return [...broken, ...checkLesson({ example: readScriptLine(slugDir, 'example'), chapters, parts, exampleShare, limits: mode ? undefined : template?.lesson }), ...breaks];
+  return [...broken, ...checkLesson({ example: readScriptLine(slugDir, 'example'), chapters, parts, exampleShare, limits: mode ? undefined : template?.lesson, basics: template?.basics }), ...breaks];
 }
 
 export { checkLesson, checkLessonFolder, sceneTexts, exampleWords, MAX_SENTENCE_WORDS, MAX_SENTENCES, MAX_LABEL_WORDS, MAX_RECAP_WORDS };

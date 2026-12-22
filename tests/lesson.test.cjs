@@ -113,3 +113,24 @@ test('a value on screen is said first, code lines are whole, and a chapter bring
   const names = good('n', { sentences: [...good('x').sentences, { text: 'So af_heart reads voice_speed, line_gap_ms and buildStagePage.' }] });
   assert.match(reasons(checkLesson({ example: 'buy milk', chapters: [names] }))[0], /n: brings in 4 new code names \(af_heart, voice_speed, line_gap_ms, buildStagePage\); at most 3/);
 });
+
+test('words inside og-doc are not counted as words on screen', () => {
+  assert.deepEqual(sceneTexts('<div>Step 3</div><og-doc id="p"><span>Needs the 20 paid orders from step 2.</span></og-doc>'), ['Step 3']);
+});
+
+test('code_share 0 passes a video with no code', () => {
+  const chapters = [{ id: 'a', sentences: [{ text: 'So one box goes out.' }], scenes: ['<b>one box</b>'] }];
+  const codeFinding = (limits) => checkLesson({ example: 'one box', chapters, limits }).filter((f) => /real code/.test(f.reason));
+  assert.equal(codeFinding({}).length, 1);
+  assert.equal(codeFinding({ code_share: 0 }).length, 0);
+});
+
+test('a basics sentence sits in the basics part, or once in a step', () => {
+  const b = { text: 'A deposit is money paid first.', kind: 'basics' };
+  const ch = (part, n) => ({ id: 'c1', sentences: Array(n).fill(b), scenes: [`<i data-og-part="${part}"></i>`] });
+  const bad = (chapter) => checkLesson({ example: 'one box', chapters: [chapter], basics: true }).filter((f) => /basics/.test(f.reason));
+  assert.equal(bad(ch('basics', 3)).length, 0);
+  assert.equal(bad(ch('step', 1)).length, 0);
+  assert.equal(bad(ch('step', 2)).length, 1);
+  assert.equal(bad(ch('map', 1)).length, 1);
+});

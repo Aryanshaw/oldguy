@@ -31,7 +31,7 @@ type Asset = { path: string; url?: string; sha256?: string; bytes?: number };
 // Where the creative slot sits in one shape's frame, in pixels: [x, y, width, height].
 type SlotBox = [number, number, number, number];
 // What a template may set for the lesson check instead of its defaults.
-type LessonLimits = { label_words?: number; scene_words?: number; sentences?: number; dry_run?: boolean };
+type LessonLimits = { label_words?: number; scene_words?: number; sentences?: number; dry_run?: boolean; code_share?: number };
 // A loaded and checked template; `dir` is the folder it was read from. A shape with no slot box uses the whole frame.
 // `shots` true means its chapters' scenes are compiled from shots/<id>.json by `oldguy shots` (the flat art library).
 type Template = {
@@ -59,7 +59,8 @@ type Template = {
   // (lib/plan-walk.mts).
   basics?: boolean;
   // The template's own lesson limits: words per label, words drawn per scene (code editors aside), sentences per
-  // chapter, and dry_run: true when at least half the chapters must run real code by hand (data-og-dry).
+  // chapter, dry_run: true when at least half the chapters must run real code by hand (data-og-dry), and code_share:
+  // the share of chapters that must show code (one half when unset).
   lesson?: LessonLimits;
   // Other shapes a video may take, chosen by a "mode: <name>" line in script.md (codewalk: architecture). A mode
   // has its own parts, and may ask fewer chapters to name the running example (example_share, 0 to 1).
@@ -230,8 +231,8 @@ function validateTemplate(raw: unknown, dir: string): string[] {
   if (raw.lesson !== undefined) {
     const l = raw.lesson;
     const whole = (v: unknown, lo: number, hi: number) => v === undefined || (Number.isInteger(v) && numberIn(v, lo, hi));
-    const ok = isObject(l) && whole(l.label_words, 3, 24) && whole(l.scene_words, 20, 400) && whole(l.sentences, 3, 30) && (l.dry_run === undefined || typeof l.dry_run === 'boolean');
-    if (!ok) errs.push('lesson takes label_words (3 to 24), scene_words (20 to 400), sentences (3 to 30) and dry_run (true or false)');
+    const ok = isObject(l) && whole(l.label_words, 3, 24) && whole(l.scene_words, 20, 400) && whole(l.sentences, 3, 30) && (l.dry_run === undefined || typeof l.dry_run === 'boolean') && (l.code_share === undefined || numberIn(l.code_share, 0, 1));
+    if (!ok) errs.push('lesson takes label_words (3 to 24), scene_words (20 to 400), sentences (3 to 30), dry_run (true or false) and code_share (0 to 1)');
   }
   if (raw.parts !== undefined) {
     const parts = raw.parts;

@@ -149,3 +149,9 @@ test('basics must be true or false', (t) => {
   assert.match(problems(t, (raw) => { raw.basics = 'yes'; }).join('\n'), /basics must be true or false/);
   assert.deepEqual(problems(t, (raw) => { raw.basics = true; }), []);
 });
+
+test('lesson.code_share is a share from 0 to 1', (t) => {
+  const lesson = { label_words: 8, scene_words: 40, sentences: 8 };
+  assert.match(problems(t, (raw) => { raw.lesson = { ...lesson, code_share: 2 }; }).join('\n'), /code_share \(0 to 1\)/);
+  assert.deepEqual(problems(t, (raw) => { raw.lesson = { ...lesson, code_share: 0 }; }), []);
+});
