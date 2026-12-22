@@ -3,7 +3,7 @@
 // the files on disk, `oldguy listen`, Claude) and back, with what travels on every arrow and what is saved where.
 // Two chapters on one shared SYSTEM: the second widens the lane where the work happens now (`widths`) and starts with
 // what the first one saved already on screen (`done`). Line numbers are looked up from the code, so the sample stays
-// true when the code moves. sample.mp4 is the first chapter.
+// true when the code moves. The template's own look and sample.mp4 come from dry-run.mjs.
 //   node templates/codewalk/examples/sample-make.mjs [video dir relative to the repo]   (default: .oldguy/sample-codewalk)
 import fs from 'node:fs';
 import path from 'node:path';

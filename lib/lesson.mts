@@ -5,6 +5,8 @@ import fs from 'node:fs';
 import path from 'node:path';
 import { readOrder } from './chapter-scan.mts';
 import { templateOfVideo } from './settings.mts';
+import { checkBreaks } from './breaks.mts';
+import type { LessonLimits } from './template.mts';
 
 // One thing that breaks a lesson rule: where ("video", a chapter id, "<id> sentence 2") and why.
 type LessonFinding = { id: string; reason: string };
@@ -15,8 +17,9 @@ type LessonChapter = { id: string; sentences: { text: string }[]; scenes: string
 
 // The whole video: the running example named in script.md (null when it names none) and the chapters in story order.
 // `parts`: the template's parts in order, when it has them (each scene says its part with data-og-part).
+// `limits`: the template's own limits, when it sets any.
 // `exampleShare`: the share of chapters that must name the example, when a mode asks for less than EXAMPLE_SHARE.
-type LessonInput = { example: string | null; chapters: LessonChapter[]; parts?: string[]; exampleShare?: number };
+type LessonInput = { example: string | null; chapters: LessonChapter[]; parts?: string[]; exampleShare?: number; limits?: LessonLimits };
 
 // A sentence longer than this is two sentences.
 const MAX_SENTENCE_WORDS = 25;
@@ -76,24 +79,26 @@ function sceneTexts(html: string): string[] {
 }
 
 // The sentence rules for one chapter: short sentences, a short chapter, one "So" line, no pointing by position.
-function checkSentences(chapter: LessonChapter): LessonFinding[] {
+function checkSentences(chapter: LessonChapter, most: number): LessonFinding[] {
   const out: LessonFinding[] = [];
   const counts = chapter.sentences.map((s) => wordCount(s.text));
   chapter.sentences.forEach((s, i) => {
     if (counts[i] > MAX_SENTENCE_WORDS) out.push({ id: `${chapter.id} sentence ${i}`, reason: `${counts[i]} words; at most ${MAX_SENTENCE_WORDS}, split it` });
     if (POSITION_WORDS.test(s.text)) out.push({ id: `${chapter.id} sentence ${i}`, reason: 'points at another chapter or a time; name the thing instead' });
   });
-  if (chapter.sentences.length > MAX_SENTENCES) out.push({ id: chapter.id, reason: `${chapter.sentences.length} sentences; at most ${MAX_SENTENCES}, split the chapter` });
+  if (chapter.sentences.length > most) out.push({ id: chapter.id, reason: `${chapter.sentences.length} sentences; at most ${most}, split the chapter` });
   const average = counts.reduce((a, b) => a + b, 0) / Math.max(1, counts.length);
   if (average > MAX_AVERAGE_WORDS) out.push({ id: chapter.id, reason: `sentences average ${average.toFixed(1)} words; aim for 14, at most ${MAX_AVERAGE_WORDS}` });
   if (!chapter.sentences.some((s) => CONSEQUENCE.test(s.text.trim()))) out.push({ id: chapter.id, reason: 'no sentence starts with "So": say what this step means for the viewer' });
   return out;
 }
 
-// The screen rules for one chapter: labels, not sentences.
-function checkScreen(chapter: LessonChapter): LessonFinding[] {
-  const long = screenTexts(chapter).filter((t) => wordCount(t) > MAX_LABEL_WORDS);
-  return long.map((t) => ({ id: chapter.id, reason: `on-screen text "${t.slice(0, 60)}" is ${wordCount(t)} words; show a label of at most ${MAX_LABEL_WORDS}, the voice says the rest` }));
+// The screen rules for one chapter: labels, not sentences, and a picture rather than a page of text.
+function checkScreen(chapter: LessonChapter, { label_words: most = MAX_LABEL_WORDS, scene_words: page }: LessonLimits): LessonFinding[] {
+  const long = screenTexts(chapter).filter((t) => wordCount(t) > most);
+  const words = screenTexts(chapter).reduce((n, t) => n + wordCount(t), 0);
+  const wordy = page !== undefined && words > page ? [{ id: chapter.id, reason: `${words} words drawn in the scene; at most ${page}: draw the thing instead of writing about it` }] : [];
+  return wordy.concat(long.map((t) => ({ id: chapter.id, reason: `on-screen text "${t.slice(0, 60)}" is ${wordCount(t)} words; show a label of at most ${most}, the voice says the rest` })));
 }
 
 // The lines of code a designed scene shows, from its <pre> blocks.
@@ -143,11 +148,11 @@ function checkParts(chapters: LessonChapter[], parts: string[]): LessonFinding[]
 }
 
 // Checks a whole video against the lesson rules and returns every finding (none means it passes).
-function checkLesson({ example, chapters, parts, exampleShare = EXAMPLE_SHARE }: LessonInput): LessonFinding[] {
+function checkLesson({ example, chapters, parts, exampleShare = EXAMPLE_SHARE, limits = {} }: LessonInput): LessonFinding[] {
   const out: LessonFinding[] = [];
   if (chapters.length === 0) return [{ id: 'video', reason: 'no chapters in order.json' }];
   if (parts) out.push(...checkParts(chapters, parts));
-  for (const c of chapters) out.push(...checkSentences(c), ...checkScreen(c));
+  for (const c of chapters) out.push(...checkSentences(c, limits.sentences ?? MAX_SENTENCES), ...checkScreen(c, limits));
   out.push(...checkAcrossChapters(chapters));
   const words = example ? exampleWords(example) : [];
   if (words.length === 0) {
@@ -165,6 +170,8 @@ function checkLesson({ example, chapters, parts, exampleShare = EXAMPLE_SHARE }:
   }
   const withCode = chapters.filter((c) => c.code || c.scenes.some((html) => /<pre\b/i.test(html))).length;
   if (withCode < Math.ceil(chapters.length * CODE_SHARE)) out.push({ id: 'video', reason: `real code is on screen in ${withCode} of ${chapters.length} chapters; show it in at least half` });
+  const dry = chapters.filter((c) => c.scenes.some((html) => html.includes('data-og-dry='))).length;
+  if (limits.dry_run && dry < Math.ceil(chapters.length * CODE_SHARE)) out.push({ id: 'video', reason: `the code is run by hand in ${dry} of ${chapters.length} chapters; do a dry run in at least half` });
   const last = chapters[chapters.length - 1].sentences.at(-1);
   if (last && wordCount(last.text) > MAX_RECAP_WORDS) out.push({ id: 'video', reason: `the closing line is ${wordCount(last.text)} words; end on a recap of at most ${MAX_RECAP_WORDS}` });
   const planned = chapters.filter((c) => c.scenes.some((html) => /\bog-planned\b/.test(html)));
@@ -238,7 +245,9 @@ function checkLessonFolder(slugDir: string): LessonFinding[] {
     parts = m.parts;
     exampleShare = m.example_share;
   }
-  return [...broken, ...checkLesson({ example: readScriptLine(slugDir, 'example'), chapters, parts, exampleShare })];
+  // a mode draws with its own parts and builders, so only the plain video lists its breaks
+  const breaks = template?.breaks && !mode ? checkBreaks(slugDir, chapters) : [];
+  return [...broken, ...checkLesson({ example: readScriptLine(slugDir, 'example'), chapters, parts, exampleShare, limits: mode ? undefined : template?.lesson }), ...breaks];
 }
 
 export { checkLesson, checkLessonFolder, sceneTexts, exampleWords, MAX_SENTENCE_WORDS, MAX_SENTENCES, MAX_LABEL_WORDS, MAX_RECAP_WORDS };

@@ -41,6 +41,9 @@ the slot shows. Then write the sentences as usual, with these additions:
 - **Teaching.** Every template keeps the rules of [teaching.md](teaching.md): one example followed through, a "So"
   line per chapter, labels on screen. Characters change who says it, never whether it teaches.
 
+- **Breaks.** When `--show` prints `breaks: listed`, write `breaks.json` as the template's `template.md` says. `oldguy
+  lesson` checks it, and `oldguy render` holds a chapter until its breaks passed the mute check (`mute.json`).
+
 The audit adds the template's rules to the claim checks: an unknown or missing speaker, or a line over the cap, fails
 the chapter, and the usual redo path applies.
 
