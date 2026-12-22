@@ -1,6 +1,6 @@
 # Art for the footer game
 
-The sprites in `site/game/` are cut from five-metre sheets that are **not** in git (4–5 MB each).
+The sprites in `site/game/` are cut from four source sheets that are **not** in git (4–5 MB each).
 
 To rebuild them, generate the four sheets, put them in one folder as `hero.png`, `items.png`, `tiles.png` and
 `bg.png`, then run:
