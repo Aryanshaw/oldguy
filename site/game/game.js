@@ -97,7 +97,7 @@ function platforms() { // one-way: land from above, jump through from below
   return LEDGES.map(([x, y, w]) => ({ x: x * T, y: y * T, w: w * T })).concat(crumbs.filter(c => !c.gone), movers);
 }
 function step(dt) {
-  if (st === 'demo') { // he paces and yaps until somebody takes over
+  if (st === 'demo') { // he paces and talks until somebody takes over
     if (calm) return;
     p.vx = demoDir * 55; p.x += p.vx * dt; p.face = demoDir; p.walk += dt * 8; p.on = true;
     if (p.x > 8 * T) demoDir = -1; if (p.x < 2 * T) demoDir = 1;
