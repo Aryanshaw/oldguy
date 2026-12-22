@@ -279,7 +279,7 @@ async function exportVideo({ manifest, slugDir, destDir, ffmpeg = 'ffmpeg', exec
     let tmpOut = path.join(work, 'out.mp4');
     const knownPaths = [listDir, work, base, destDir, slugDir, fs.realpathSync(slugDir), ...included.map((c) => c.file)];
     await joinVideos({ ffmpeg, exec, list, tmpOut, knownPaths, signal });
-    // Always with captions, unless the template already draws them into the picture (codewalk, tutor ...).
+    // Always with captions, unless the template already draws them into the picture (old-and-new).
     const captions = inFrameCaptions(slugDir) ? null : joinedCaptions(included);
     if (captions) {
       const vtt = path.join(listDir, 'captions.vtt');

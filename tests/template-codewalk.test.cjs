@@ -224,7 +224,7 @@ test('"mode: architecture" in script.md switches the parts and asks fewer chapte
   });
   const reasons = () => checkLessonFolder(dir).map((f) => f.reason).join(' | ');
   fs.writeFileSync(path.join(dir, 'script.md'), 'example: upload\n');
-  assert.match(reasons(), /part "zoom"|names no part|no chapter tells walkthrough/, 'without the mode, a feature video is checked');
+  assert.match(reasons(), /no breaks\.json/, 'without the mode, a feature video lists its breaks');
   assert.match(reasons(), /not named in full/, 'and the example must be in 70%');
   fs.writeFileSync(path.join(dir, 'script.md'), 'example: upload\nmode: architecture\n');
   assert.equal(reasons(), '');
@@ -238,4 +238,90 @@ test('the overview map takes a free cell, and no arrow runs behind it', async ()
   assert.throws(() => flowScene(FLOW, { ...zoomChapter(), inside: { map: FLOW, node: 'redis', col: 1, row: 0 } }, ROOT), /inside: col 1, row 0 has a node/);
   const c = zoomChapter(); c.inside = { map: FLOW, node: 'redis', col: 1, row: 1 };
   assert.throws(() => flowScene(FLOW, c, ROOT), /code: col 1, row 1 has a node/);
+});
+
+// ---- the break list and the mute check: a deep dive shows how each failure ends, and a viewer can tell without sound ----
+function breaksFolder(t, breaks) {
+  const fs = require('node:fs');
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'oldguy-breaks-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  if (breaks) fs.writeFileSync(path.join(dir, 'breaks.json'), JSON.stringify(breaks));
+  return dir;
+}
+const none = { repeat: 'x', empty: 'x', refused: 'x', outside: 'x', crash: 'x' };
+const late = { id: 'too-late', kind: 'limit', q: 'What if it is late?', ends: 'marked failed', kept: 'the row', file: 'a.py', line: 3, chapter: 'send' };
+const shown = [{ id: 'send', scenes: ['<div data-og-break="too-late">marked failed</div>'] }];
+
+test('breaks.json covers every kind, is complete, and each break is drawn in its chapter', async (t) => {
+  const { checkBreaks } = await import('../lib/breaks.mts');
+  const why = (b, chapters = shown) => checkBreaks(breaksFolder(t, b), chapters).map((f) => f.reason).join(' | ');
+  assert.equal(why({ breaks: [late], none }), '');
+  assert.match(why(null), /no breaks\.json/);
+  assert.match(why({ breaks: [late], none: { ...none, crash: ' ' } }), /no "crash" break/);
+  assert.match(why({ breaks: [{ ...late, kept: '' }], none }), /needs kept/);
+  assert.match(why({ breaks: [late], none }, [{ id: 'send', scenes: ['<div>sent</div>'] }]), /does not show how it ends/);
+  assert.match(why({ breaks: [{ ...late, chapter: 'gone' }], none }), /not in the video/);
+});
+
+test('a chapter waits for the mute check of its own breaks only', async (t) => {
+  const { muteReason } = await import('../lib/breaks.mts');
+  const dir = breaksFolder(t, { breaks: [late], none });
+  assert.match(muteReason(dir, 'send'), /too-late not yet answered/);
+  assert.equal(muteReason(dir, 'open'), null);
+  require('node:fs').writeFileSync(path.join(dir, 'mute.json'), '{"too-late": true}');
+  assert.equal(muteReason(dir, 'send'), null);
+  assert.equal(muteReason(breaksFolder(t, null), 'send'), null, 'architecture mode has no list');
+});
+
+// ---- the code editor: a dry run is exact, readable and never typed ----
+const loadEditor = () => import(path.join(ROOT, 'templates', 'codewalk', 'examples', 'editor.mjs'));
+const dry = () => ({ file: 'lib/hyperframes.mts', show: [[1, 2], [4, 5]], run: 'the first try', vars: ['tries'], steps: [
+  { at: 0, lines: [1, 1], note: 'Look at it.', set: { tries: ['1', 'one so far'] } },
+  { at: 1, lines: [4, 4], note: 'Try again.', set: { tries: '2' } },
+] });
+
+test('the editor shows real lines, lights each step and swaps the values', async () => {
+  const { codeEditor } = await loadEditor();
+  const ed = codeEditor(ROOT, dry());
+  assert.match(ed.html, /^<pre id="ed" data-og-dry="2">/);
+  assert.match(ed.html, /one so far/);
+  assert.match(ed.js, /tl\.to\("#ed-b1, #ed-n1, #ed-arrow", \{opacity: 1/);
+  assert.match(ed.js, /tl\.to\("#ed-v0-0", \{opacity: 0/, 'the old value goes when the new one comes');
+  assert.doesNotMatch(ed.css, /#[0-9A-Fa-f]{6}\b/, 'colours come from the stage');
+});
+
+test('the editor refuses a line that is not shown, a value nobody watches, an unnamed second run and too much code', async () => {
+  const { codeEditor } = await loadEditor();
+  const bad = (change) => { const d = dry(); change(d); return () => codeEditor(ROOT, d); };
+  assert.throws(bad((d) => { d.steps[1].lines = [3, 3]; }), /not on screen/);
+  assert.throws(bad((d) => { d.steps[1].set = { other: '1' }; }), /not in `vars`/);
+  assert.throws(bad((d) => { d.steps[1].reset = true; }), /name it with `run`/);
+  assert.throws(bad((d) => { d.file = 'lib/render-chapters.mts'; d.show = [[1, 40]]; }), /show fewer lines/);
+  assert.throws(() => codeEditor(undefined, dry()), /never typed/);
+});
+
+test('a skipped line that fills its row leaves room for the tag, and a top-level constant does not indent the rest', async () => {
+  const { codeEditor } = await loadEditor();
+  const fs = require('node:fs');
+  const dir = fs.mkdtempSync(path.join(require('node:os').tmpdir(), 'og-ed-'));
+  const long = `return ${'a'.repeat(39)}`; // 46 characters: it fits, with no room for the tag
+  fs.writeFileSync(path.join(dir, 'a.py'), `LIMIT = 4\n\ndef f():\n    if late:\n        ${long}\n    go()\n`);
+  const make = (show) => codeEditor(dir, { file: 'a.py', show, run: 'on time', steps: [
+    { at: 0, lines: [4, 4], note: 'Late? No.', skip: [[5, 5]] }, { at: 1, lines: [6, 6], note: 'Go.' }] });
+  const row = (ed, n) => ed.html.split(`id="ed-l${n}"`)[1].split('</b>')[1].split('</span></span>')[0].replace(/<[^>]*>/g, '');
+  const ed = make([[1, 1], [4, 6]]);
+  assert.match(ed.html, /not run/);
+  assert.equal(row(ed, 4), 'if late:');
+  assert.equal(row(ed, 6), 'go()');
+  assert.equal(row(make([[3, 6]]), 6), '    go()', 'a body stays indented under its own def');
+});
+
+test('the lesson check counts drawn words and dry runs when the template asks', () => {
+  const { checkLesson } = require('../lib/lesson.mts');
+  const ch = (html) => [{ id: 'a', sentences: [{ text: 'So the todo moves.' }], scenes: [html] }];
+  const reasons = (html, limits) => checkLesson({ example: 'todo', chapters: ch(html), limits }).map((f) => f.reason).join(' | ');
+  const wordy = `<pre data-og-dry="2">x</pre><b>todo</b>${'<b>one two three</b>'.repeat(10)}`;
+  assert.match(reasons(wordy, { scene_words: 20 }), /31 words drawn/);
+  assert.doesNotMatch(reasons(wordy, { scene_words: 40, dry_run: true }), /drawn|by hand/);
+  assert.match(reasons('<pre>x</pre><b>todo</b>', { dry_run: true }), /run by hand in 0 of 1/);
 });

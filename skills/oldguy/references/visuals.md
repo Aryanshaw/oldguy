@@ -29,7 +29,7 @@ Whatever the shape:
 - **Draw the map empty first, then let it fill.** At beat 0 the chapter's lanes or boxes are on screen with their
   names and nothing inside. Each sentence adds one thing and nothing is replaced: the current item bright, earlier
   ones dimmed to about half, later ones hidden. The screen is never blank.
-- **Labels, not sentences.** At most eight words per piece of text; the voice says the rest. Never draw the
+- **Labels, not sentences.** At most eight words per piece of text (a template may allow more); the voice says the rest. Never draw the
   narration on screen as a caption band.
 - **Readable on a phone.** About seven things on screen at most, labels at least 32 px, nothing under 24 px.
 - **One visual language, and chapters stand alone.** Every chapter uses the same lanes, chips, colours and

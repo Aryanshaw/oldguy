@@ -614,7 +614,7 @@ test('captions: none are added when the template already draws them into the pic
   const dir = path.join(p.slugDir, 'chapters', 'a');
   fs.writeFileSync(path.join(dir, 'beats.json'), JSON.stringify({ durationS: 2, beats: [] }));
   fs.writeFileSync(path.join(dir, 'captions.vtt'), 'WEBVTT\n\n00:00:00.500 --> 00:00:01.000\nhi\n');
-  fs.writeFileSync(path.join(p.slugDir, 'video.json'), JSON.stringify({ template: 'codewalk', shape: '16:9' }));
+  fs.writeFileSync(path.join(p.slugDir, 'video.json'), JSON.stringify({ template: 'old-and-new', shape: '16:9' }));
   const f = fakeExec();
   await run(p, { exec: f.exec });
   assert.equal(f.calls.length, 1);

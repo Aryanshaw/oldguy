@@ -1,144 +1,157 @@
 # Code Walkthrough
 
-A deep dive for someone who wants to know how a feature really works, not just its list of steps. It goes from the
-outside in: what the feature does today, how it works, then the walkthrough, and a recap. In the walkthrough the
-code and the infrastructure are one picture: each step shows the hop (what moves, in its real shape), the lines of
-code that make it, and the service they run on or touch, with its real icon and the facts that matter there (the
-bucket, the expiry, "this temp dir is on EFS"). One example travels through all of it. Every move is an arrow, and
-the item at its end shows what it was handed (`in ▸ {type, text}`). Every place something is saved is drawn with its real fields. One off-screen
-narrator speaks. The line being said shows as a caption under the board, and the cited `file:line` shows as a chip at
-the top right. The template draws both. Never draw them in the scene.
+A deep dive for someone who wants to know how a feature really works, and what it does when something goes wrong. One
+example travels through it. Each chapter has **one idea, and a picture made for that idea**. With the sound off, the
+pictures alone must teach it. **On the left is the drawing, on the right a code editor**, and they move together: the
+code is explained line by line and run by hand with real values, while the drawing shows what each line does to the
+thing we follow. One off-screen narrator speaks; captions are a track the viewer turns on, never drawn. The cited
+`file:line` shows small at the bottom left (the template draws it: keep y > 1020 free there).
 
-The thing this template fixes: a walkthrough that is only a pile of step boxes. A viewer can't see from that
-what moves, what each step gets as input and gives as output, or where the state lives. Every chapter here answers
-all of these on screen.
+The video is as long as full detail needs. Never drop a break, a line that decides something, or a second run to save
+time; cut repetition instead.
 
-## 1. The four parts
+Two things made earlier walkthroughs useless, and this template exists to stop both:
 
-Every codewalk video tells these parts, in this order (`template.json` lists them, and `oldguy lesson` refuses a
-video that skips one or goes back). Each part is one or more chapters:
+- **Every chapter was the same boxes and arrows, or a page of text panels.** Loading, checking and disagreeing all looked alike, and the voice
+  carried the meaning. Viewers with the sound off could answer almost nothing.
+- **Only the happy path was shown.** Nobody could say what happens at the time limit, on a second call, or after a
+  crash, though that is most of what a deep dive is for.
 
-| Part | It answers | Drawn with |
-|---|---|---|
-| `today` | What does the feature do for the user right now? One real use, start to end, from outside. | `flowScene` |
-| `how` | Which parts does it take, and what passes between them? The whole path once, no detail. | `flowScene` |
-| `walkthrough` | Each hop, one after another: what travels, the code that sends or handles it, the service it runs on or touches, and what is read, written or kept in memory there. | `flowScene` with `code`, or `systemScene` |
-| `recap` | The whole path again, with what each service is for, what it holds, and the setting that shapes it (a TTL, a poll, a mount). Ends on the recap line. | `flowScene` |
+## 1. The break list, before any script
 
-Most chapters are `walkthrough`. A walkthrough chapter follows 1 to 3 hops of the path, in order. An upload, for
-example: client → API (`POST /uploads`) → S3 signs a URL (`generate_presigned_url`, expiry 900 s) → back to the
-client → the client PUTs the file to S3 → 200; each hop is drawn on the services it crosses, with the line of code
-that makes it beside the service that runs it.
+After the verify step, hunt the code for every way the feature stops, refuses, repeats, runs out or dies. Read every
+early return, `except`/`catch`, limit, timeout, retry, lock, transaction edge and "already done" check on the path.
+Write `.oldguy/<slug>/breaks.json`:
 
-**Which builder.** `flowScene` when the hop crosses services (client, API, a cloud service): the services keep
-their places on a map, and the code panel sits beside the one that runs it. `systemScene` (lanes) when the stretch
-is about state inside a few parts: many reads and writes, data cards with their fields, what is kept in memory.
+```json
+{"breaks": [
+  {"id": "mail-server-down", "kind": "outside", "chapter": "the-reminder-goes-out",
+   "q": "The mail server refuses the reminder on the first try. What happens to it?",
+   "ends": "It goes back in the queue and is tried twice more, then marked failed.",
+   "kept": "The row and its text stay; the send time is cleared.",
+   "file": "app/mail.py", "line": 88}],
+ "none": {"repeat": "each reminder has its own row, so nothing can arrive twice"}}
+```
 
-**Architecture mode.** When the request is about the whole system ("walk me through our architecture", "how is
-this app built", "overview and then each service"), not one feature, write `mode: architecture` in `script.md`
-beside the `example:` line. The parts become:
+| Kind | Hunt for |
+|---|---|
+| `limit` | every cap, timeout, budget and pool: who is turned away, and what happens to work already under way |
+| `repeat` | the same request twice: at the same moment, and after the first one finished |
+| `empty` | nothing found, nothing sent, a field missing: is it accepted, refused or marked? Ask it of every search and list that a check reads. |
+| `refused` | a check says no: who hears it, how many more tries, what is recorded |
+| `outside` | a service it calls fails halfway: what was already written, and what is lost |
+| `crash` | the process dies at the worst moment: what a reader sees then, and who cleans up |
 
-| Part | It answers | Drawn with |
-|---|---|---|
-| `today` | What does the system do for its users? | `flowScene` on the overview `FLOW` |
-| `how` | The overview: every service once, and the one request (the example) that crosses them. | `flowScene` on the overview `FLOW` |
-| `zoom` | One chapter (or two) per service, in the order the request reaches them: what is inside it, how its parts hand off, and the code or config that runs there. | `flowScene` on that service's own `FLOW`, with `inside` and `code` |
-| `recap` | The overview again, each service with its job, what it holds, and the setting that shapes it. | `flowScene` on the overview `FLOW` |
+- **Follow the state, not the error.** `kept` is found by reading what was saved before that line, and in what order:
+  what is cleared first, what is overwritten, what survives.
+- When two checks could both stop the same request, find out which one the code reaches first.
+- Two rules can meet in one case (a limit during a retry). List the ones a user would really hit.
+- A kind with nothing in the code goes under `none` with the reason. `oldguy lesson` refuses a list that skips a kind.
+- Every break listed gets shown. If there are many, add chapters; order them by how much their ending would surprise.
 
-A zoom chapter draws the service's own parts (its modules, its workers, its tables) as a FLOW of their own, and
-the services it talks to as nodes at the edge. `inside: { map: FLOW, node: 'api', col, row }` keeps the overview in a
-free cell of the grid
-(`col`, `row`), small, with that service lit, so the viewer always sees where in the system they are. Leave the
-top-right band free: the template's `file:line` chip is there.
+## 2. The chapters
+
+**The first chapter is the context, with no code in it.** A viewer who knows nothing about this product must be able to
+say, from that one picture:
+
+1. **What goes in**: the real thing, drawn (the reminder in the outbox), not the code's word for it.
+2. **What comes out**: a real result, with its value.
+3. **Who wants it and why it matters**: what a wrong or missing result costs them.
+4. **What stands in between**, in one plain phrase, and why it is hard, slow or costs money.
+
+Then show the whole route once, as one picture. Then one chapter per idea, in the order the
+example meets them, and close on a recap line of at most twelve words that the pictures have earned.
+
+- **The code's words are not the viewer's words.** "Line", "row", "task", "job" and "run" mean nothing yet. Say the plain
+  word first, tie the code's word to it once on screen ("one row = one product; the code calls it a line"), and go on
+  using the plain word. What travels is drawn as the thing itself, never as a tag with an internal name ("Line 1").
+- **Every later chapter also shows its own "goes in" and "comes out"**, and says why this step exists before any code runs.
+- A chapter's title states its idea ("A reminder is never sent twice"), not its topic ("Queue, send, mark").
+- The kicker names the feature and the example, never a word from this guide ("today", "walkthrough", "recap").
+- Give the most time to what is most surprising. A step that does what anyone would expect gets half a sentence.
+- Tell a break inside the chapter whose idea it belongs to, right after the normal case it departs from.
+- Give the running example a short name (`example: the dentist reminder`), so it is easy to say and to show.
+- Lines are at most 24 words, each chapter is 30 to 100 seconds with at most fourteen sentences. Every rule of
+  `references/teaching.md` holds, except those limits and that a label may have up to 12 words.
+- Talk through the code as a colleague at the same screen would: what this line does, what the value is now, so what
+  happens next. One or two lines of code per sentence. Never read the code aloud.
+- Claims cite the code line that does the thing. A number on screen comes from the code or a real run.
+
+## 3. The picture
+
+For each chapter, finish this sentence before drawing: **"With the sound off, the viewer sees that ___."** If the blank
+is a name ("the queue"), there is no picture yet. If it is a statement ("a second click finds the seat already taken"),
+draw exactly that statement: the seat map, both clicks, the taken seat, what the second person sees.
+
+Let the idea choose its form. A limit on how many run at once is a chart of slots over time. A row of checks is a row of
+doors, each with its own way out. Something remembered is a record that fills in, and is still there after the crash.
+Two orders of events are two timelines, one above the other. A choice between near-equals is the two of them side by side with
+the one difference lit. These are examples of the move from idea to form, not a list to pick from, and two chapters
+in a row should not have the same form.
+
+- **Show the outcome, in words, where it happens.** When something ends, the picture says how, in a short plain
+  phrase ("sent back to the shop", "seat released"), next to the thing it happened to. A colour, a cross or a
+  code name alone says nothing to someone who doesn't know the system.
+- **Every break in the list has its ending on screen**, in an element marked `data-og-break="<id>"`, showing both how it
+  ends and what is kept. Show it on the same objects as the normal case: the same row, now after the crash.
+- **Name whose it is.** Two values that disagree each carry the name of who gave them.
+- **Real things, not stand-ins:** the ticket, the message, the row with its fields, the file's own words.
+- **Draw it, don't write about it.** At most 60 words are drawn in a scene (the editor does not count), and `oldguy
+  lesson` counts them. A row of bordered boxes with sentences inside is a page of text, not a picture.
+- **Never open on empty frames.** Things that come later are absent, not outlined boxes waiting to be filled.
+- **Fill the space.** With an editor the drawing has x 60 to 940; without one, the full 1920x1080. Text is at least 26 px.
+- Everything stays until its idea is over; the newest is bright, older things dim to about half and stay readable. When a
+  chapter needs the room, clear the finished part in one move and carry the example over.
+
+### The look: a transit map with real objects on it
+
+White ground, dark ink, bold flat colour. No gradients, shadows or outlined panels. Colours are the stage's variables
+only, never hex values.
+
+- **Work travels on tracks**: lines 22 px wide (`--cw-blue`, `--cw-green`, `--cw-orange`, `--cw-violet`), round stops in white
+  with a
+  10 px `--cw-ink` ring, and what travels as a small drawing of the real thing in a white disc with an 8 px `--cw-ink`
+  ring, its plain name under it. It really moves along the track, on the sentence that says so.
+- **Where it can go is a real branch.** A good end is a stop with its name. A failure is a `--cw-red` track to a dead
+  stop (a thick bar across the end), with how it ended in words beside it. Waiting things are `--cw-wait` on a siding.
+- **Objects for what a track can't say**, drawn flat in `--cw-ink`: a shelf for saved things, cardboard boxes
+  (`--cw-card`, `--cw-card-edge`) for results, a bench under a lamp (`--cw-glow`) for a model at work, a door that shuts
+  for a limit, a clock, a rubber stamp for a verdict, a ledger page for a record. Draw the domain's own things too.
+- A map in every chapter is as dull as a box in every chapter: use the track where something travels, a scene of
+  objects where something is kept, compared or judged, and mix them.
+- Fonts are `var(--og-font)` and `var(--og-font-mono)`. The renderer silently replaces a system font.
+- What is finished stays at full strength where it ended. Fading a coloured tag makes its name unreadable.
+
+### The code editor and the dry run
+
+At least half the chapters have one. `examples/editor.mjs` draws it and reads the code from the repository; its header lists
+every option.
 
 ```js
-const SERVER = { nodes: [/* the server's own parts, and the services it talks to at the edge */] };
-flowScene(SERVER, { part: 'zoom', kicker, title, sentences: n, inside: { map: FLOW, node: 'server', col: 3, row: 1 },
-  nodes, edges, code: { at, on: 'handler', col: 0, row: 1, span: 3, file, from, to } }, repoRoot);
-``` Zoom into the services
-in the order the example request reaches them, so the deep dives still follow one path. In this mode the example
-needs to be named in only 30% of chapters (the overview, the recap, and the zooms it passes through); each zoom
-names its own service instead. The overview `FLOW` is the 4 × 3 grid: group a system with more parts ("workers",
-"the data stores"), and open each group in its zoom.
-
-## 2. Before the storyboard: the walk sheet
-
-After the verify step, write `.oldguy/<slug>/walk.md`, one row for each hop the example makes. Read the code until
-you can fill every column from it. Leave nothing to guess:
-
-```
-| # | from → to | trigger | what travels (real shape) | code (file:line) | reads / writes (where, name, fields, op) | kept in memory / cache | output | if it fails |
-| 1 | page → api | click Send | POST /api/message {type, text} | client.ts:65 | – | – | 200 {event} | 400, nothing saved |
-| 2 | api → disk | appendEvent | {"id":"evt_7","ts",…} | events.mts:176 | events.jsonl APPEND id,type,text | – | the event | entry too large: 400 |
+import { codeEditor } from '<plugin root>/templates/codewalk/examples/editor.mjs';
+const ed = codeEditor(repoRoot, { file: 'app/mail.py', show: [[88, 91], [97, 99]], run: 'the dentist reminder, try 2',
+  vars: ['tries', 'status'], steps: [
+    { at: 1, lines: [88, 88], note: 'Read how often it was tried.', set: { tries: ['1', 'one failed try so far'] } },
+    { at: 2, lines: [89, 89], note: '1 is under 3, so this is true.' },
+    { at: 3, lines: [97, 97], note: 'Back in the queue.', set: { status: ["'queued'", 'will be tried again'] }, skip: [[90, 91]] }] });
+// in the scene: <style>${ed.css}</style> ... ${ed.html} ... and ${ed.js} first in the timeline
 ```
 
-- **Lanes come from the "from → to" column, not from the story.** A lane is a process, a store or a service:
-  `client, service, worker, queue, cache, db, file, memory, model, external`. A lane is never a chapter topic like
-  "Exam", "Judge" or "Tests". When a part has an inner engine worth showing (a planner inside the API), give it a
-  step in that lane, not a lane of its own.
-- **"What travels" is the real shape:** the route and body keys, the function's arguments, the queue item, the
-  event's JSON keys. Write the field names that the code uses.
-- **"Reads / writes"** names the table, file, cache key or in-memory object, the fields that are touched, and the
-  operation (READ, INSERT, UPDATE, APPEND, SET, DELETE, GET). Note transactions too: what commits together, and when.
-- **Memory and cache count.** A `Set` of seen ids, a cached summary, a module-level registry and a lock are all
-  state. Each one gets a `memory` or `cache` data card the first time it matters.
-- **The failure column** gives one failure path for each chapter that has one (what catches it, what the caller sees).
+- **Few lines, large.** 3 to 8 lines that make one decision: the check, both its ways out, what is saved. Code is 28 px, so
+  it can be read in a small window. Leave out logging, types and anything the drawing already says; a longer decision
+  takes another chapter.
+- **Every value says what it means** in plain words beside it (`'success'`, it already has a code).
+- **Every line that matters gets its own step**, on the sentence about it: what it does, and the values after it. A
+  condition's note says whether it is true this time, and why, with the values in it.
+- **Run it twice when a check can go both ways**: the normal case, then the break, on the same code (`reset: true`). The
+  lines the second run skips are marked "not run". That contrast is what makes a branch understood.
+- **Values are real**: from the example, a test or a recorded run. Never invent a value the code could not produce.
+- **The drawing answers the code.** On each step something on the left changes: the tag moves, the door shuts, the row
+  is wiped. If nothing on the left would change, the step is a detail: fold it into the next one.
+- A chapter with no decision in code (the opening, the overview, the recap) has no editor and uses the full frame.
 
-Under the table, one line per service the path touches: what it really is (and its icon), its job, what it holds,
-where it is mounted or reached, and each setting that shapes it, with the file and line that sets it. Read the
-config as well as the code: a mount in a task definition, a bucket in an env file, a TTL in a settings module.
-
-```
-- Redis (brand/redis): sessions; holds session id -> user id; TTL 900 s (auth/session.py:41)
-- EFS (aws/efs): mounted at /mnt/efs (infra/task.json:22); tempfile.mkdtemp(dir=TMP) writes there (files/tmp.py:9)
-```
-
-Each walkthrough chapter is a slice of 1 to 3 consecutive rows. The storyboard follows the walk sheet in order, and
-each service's facts show on the hop where they matter, not in a list of their own.
-
-## 3. The script
-
-Write the usual one-narrator script (no `speaker`), with all the rules of `references/teaching.md`. Then add these:
-
-- **A sentence follows the data, not the file.** A good sentence says what comes in, what is done to it and where
-  it goes: "The server hands the question to appendEvent, which gives it the id evt_7." A bad one only reads out a
-  function: "Then appendEvent is called."
-- **Say each hop's payload aloud once, in plain words**, on the sentence where its arrow is drawn ("as a type and a
-  text"). The arrow shows the exact shape.
-- **Say where state lives** on the sentence that writes it ("one line at the end of events.jsonl, a plain file on
-  disk"; "in memory, so it is gone when listen restarts").
-- **Chapter order:** a chapter that writes something to a store comes before the chapter that reads it. Put the
-  failure path after the happy path it branches from, and give it its own chapter when it has a recovery (a retry, a
-  reaper, a rollback).
-- **Open from outside, close with the recap.** The `today` chapter shows the feature as the user meets it. The
-  `how` chapter names every part once while it comes in ("five parts: the page, the server, a file on disk, the
-  listener, and Claude"). The `recap` chapter ends on a recap line of at most twelve words ("So: a local server,
-  two files, and one poll.").
-- **Say the code and the service together.** "The API calls generate_presigned_url, and S3 signs a link that
-  works for 900 seconds." "The file is opened in a temp dir, and that dir is on EFS, so every worker sees it."
-- **Numbers need a source.** A setting on screen (a TTL, a poll interval, a timeout) comes from a file and line,
-  and the voice says it before it shows. Never show a speed or a load the code does not set.
-- Lines are at most 24 words (the template's cap), and each chapter is 30 to 60 seconds. Keep to at most eight
-  sentences. A long flow takes more chapters, never longer ones.
-- **Claims cite code**, the file and line that does the thing. A design doc or a spec may give a framing sentence
-  its words, but it never backs a claim about what runs.
-- **The running example is in plain text on screen** in every chapter: in a step label, the kicker or the title.
-  Values inside `call`, `code` and data fields don't count, because the lesson check reads only plain text.
-## 4. The picture: `examples/flow.mjs` and `examples/system.mjs`
-
-Draw every chapter with these two builders, by its part (section 1). Do not write your own scene generator: the
-reply-scorer video that this template replaces was a home-made generator that met every written rule and still
-taught nothing. `examples/sample-make.mjs` is the full sample, all four parts: its script, sources, specs and scenes.
-
-```js
-import { flowScene } from '<plugin root>/templates/codewalk/examples/flow.mjs';
-import { systemScene } from '<plugin root>/templates/codewalk/examples/system.mjs';
-const FLOW = { nodes: [...] };     // ONE map of the services, shared by every flowScene chapter
-const SYSTEM = { lanes: [...] };   // ONE set of lanes, shared by every systemScene chapter
-fs.writeFileSync(`scenes/${id}.html`, lanes
-  ? systemScene(SYSTEM, { part: 'walkthrough', kicker, title, sentences: n, items, hops }, repoRoot)
-  : flowScene(FLOW, { part, kicker, title, sentences: n, nodes, rows, edges, code }, repoRoot));
-```
+Write each scene by hand as `scenes/<id>.html` ([visuals.md](../../skills/oldguy/references/visuals.md) section 3 has the
+file rules and the timing calls). `examples/dry-run.mjs` is a whole chapter in this look, drawing, editor and motion.
 
 **Icons.** `icons/` has one folder per source, and an icon is named `<folder>/<name>`. `icons/SOURCES.md` lists
 every one; `oldguy`'s refusal names the closest when a name is wrong.
@@ -154,6 +167,31 @@ every one; `oldguy`'s refusal names the closest when a name is wrong.
 Give every node and lane the icon of what it really runs on, as the code or the config says (a Redis URL, a boto3
 client, an EFS mount, a Dockerfile). A logo only names its own service; when the code does not say, use a
 `generic/` icon. The cloud icons keep their vendors' colours; `brand/` and `generic/` take the scene's.
+
+## 4. The mute check, before any render
+
+You know the answers, so you cannot judge your own pictures. For each chapter, after narrating:
+
+1. Take one snapshot per sentence, near its end when everything has arrived (visuals.md section 4), and look at them
+   yourself for overlaps, clipped text and empty space.
+2. Give a fresh subagent only the snapshot files and the `q` of each break in that chapter, plus one question of your own on the chapter's idea. For the first chapter, ask instead: what goes in, what comes out, who wants it and why, and what does
+   each word on screen mean? Tell it: use only the pictures, open nothing else, answer how it ends and what is kept, say NOT
+   SHOWN rather than guess. Run one subagent at a time.
+3. Compare its answers with `ends` and `kept`. Anything vague, wrong or NOT SHOWN is the picture's fault: fix the
+   scene (not only the voice), redo the chapter, and ask another fresh subagent.
+4. Record each pass in `.oldguy/<slug>/mute.json` as `{"<break id>": true}`. `oldguy render` refuses a chapter with a
+   break that is not there. After redoing a chapter, take its breaks out until they pass again.
+
+## 5. When the idea is a route: the ready builders
+
+`flowScene` and `systemScene` draw services and lanes with arrows. Use one when the chapter's idea is the route itself
+(what calls what, what travels between services), and at most once in a feature video. Architecture mode uses them
+throughout. They return a scene file's text:
+
+```js
+import { flowScene } from '<plugin root>/templates/codewalk/examples/flow.mjs';
+fs.writeFileSync(`scenes/${id}.html`, flowScene(FLOW, { part: 'how', kicker, title, sentences: n, nodes, edges, rows, code }, repoRoot));
+```
 
 **`flowScene`** (FLOW: `{ nodes: [{ id, label, icon, kind, col, row, note? }] }` on a grid of up to 4 columns and
 3 rows; each node keeps its place in every chapter, the way a map does). A chapter shows some nodes (`nodes:
@@ -174,8 +212,8 @@ missing icon, two nodes in one cell, and any text that would not fit its box.
 **`systemScene`** draws walkthrough chapters in lanes, as below. It needs an icon on every lane and at least one
 `code` item, in the lane that runs it.
 
-Put the generator script in `.oldguy/<slug>/` (hard rule 10). The spec's scene is the usual single design piece:
-`{"piece": "design", "params": {"file": "scenes/<id>.html"}, "beat": 0}`.
+`systemScene` draws lanes for a stretch about state inside a few parts: many reads and writes, data cards, memory.
+`examples/sample-make.mjs` uses both.
 
 `systemScene` refuses a chapter that does any of these:
 
@@ -211,26 +249,33 @@ How to use the items well:
 - **`done: true`** puts something that an earlier chapter made on screen, dimmed, from the first frame. Use it so
   that a chapter opens where the example is (the saved line that the server now reads).
 
-The look is the oldguy brand: the scene kit's colours (`--og-*`), near-black lanes, and yellow for what is new.
-Never restyle it. This template is denser than `visuals.md` allows (more than seven things on screen, 24 to 30 px
-text). That is on purpose: the lanes keep it readable.
+**Architecture mode.** When the request is about the whole system ("walk me through our architecture", "how is
+this app built", "overview and then each service"), not one feature, write `mode: architecture` in `script.md`
+beside the `example:` line. The parts become:
 
-The chapter shows the same lanes every time, drawn empty first. Things come in on their sentences and stay. The
-newest is framed in yellow, and older things dim a little. Each chapter starts over, with what earlier chapters
-made shown again from beat 0 when this chapter needs it (the saved row that the worker now reads).
+| Part | It answers | Drawn with |
+|---|---|---|
+| `today` | What does the system do for its users? | `flowScene` on the overview `FLOW` |
+| `how` | The overview: every service once, and the one request (the example) that crosses them. | `flowScene` on the overview `FLOW` |
+| `zoom` | One chapter (or two) per service, in the order the request reaches them: what is inside it, how its parts hand off, and the code or config that runs there. | `flowScene` on that service's own `FLOW`, with `inside` and `code` |
+| `recap` | The overview again, each service with its job, what it holds, and the setting that shapes it. | `flowScene` on the overview `FLOW` |
 
-## 5. Before narrating
+A zoom chapter draws the service's own parts (its modules, its workers, its tables) as a FLOW of their own, and
+the services it talks to as nodes at the edge. `inside: { map: FLOW, node: 'api', col, row }` keeps the overview in a
+free cell of the grid
+(`col`, `row`), small, with that service lit, so the viewer always sees where in the system they are. Leave the
+top-right band free: the template's `file:line` chip is there.
 
-Run `oldguy lesson`. Then look at the snapshots, one per sentence ([visuals.md](../../skills/oldguy/references/visuals.md)
-section 4), and ask the deep-dive questions of every frame. A viewer who pauses on any sentence must be able to
-answer each one from the screen:
+```js
+const SERVER = { nodes: [/* the server's own parts, and the services it talks to at the edge */] };
+flowScene(SERVER, { part: 'zoom', kicker, title, sentences: n, inside: { map: FLOW, node: 'server', col: 3, row: 1 },
+  nodes, edges, code: { at, on: 'handler', col: 0, row: 1, span: 3, file, from, to } }, repoRoot);
+```
 
-1. Which part is running right now? (the lit lane and step)
-2. What did it get, and in what shape? (the item's `in ▸` row: the payload of the arrow coming in)
-3. What does it do with it? (the step's call or the code's lit key)
-4. What does it save, and where? (a data card: name, fields, op, and memory, file or database)
-5. What leaves, and to where? (the next arrow and its payload)
+Zoom into the services
+in the order the example request reaches them, so the deep dives still follow one path. In this mode the example
+needs to be named in only 30% of chapters (the overview, the recap, and the zooms it passes through); each zoom
+names its own service instead. The overview `FLOW` is the 4 × 3 grid: group a system with more parts ("workers",
+"the data stores"), and open each group in its zoom.
 
-If a frame can't answer its sentence's question, fix the scene. Don't fix it with more words.
-
-**Gate:** `oldguy lesson` passes with the four parts in order (today, how, walkthrough, recap; or today, how, zoom, recap with `mode: architecture`, every zoom with `inside` on the overview `FLOW` and its code), every chapter is drawn with `flowScene` from one shared `FLOW` (plus one per zoomed service) or `systemScene` from one shared `SYSTEM`, every walkthrough chapter shows the hop, the code that makes it and the service it runs on together, every node and lane has the icon of what it really runs on, `walk.md` has a row for each hop with its payload, its reads and writes, and its failure plus one line per service with its sourced settings, every store the flow touches is drawn with its real fields, no sentence has a `speaker` or is over 24 words, and each chapter aims for 30 to 60 seconds.
+**Gate:** `breaks.json` covers every kind or says why not, `oldguy lesson` passes, each chapter's picture was drawn for its own idea and states each break's ending in words, and a fresh viewer with only the snapshots answered every break (`mute.json`) before its chapter was rendered.

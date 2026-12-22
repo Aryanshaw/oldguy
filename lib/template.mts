@@ -30,6 +30,8 @@ type Pace = {
 type Asset = { path: string; url?: string; sha256?: string; bytes?: number };
 // Where the creative slot sits in one shape's frame, in pixels: [x, y, width, height].
 type SlotBox = [number, number, number, number];
+// What a template may set for the lesson check instead of its defaults.
+type LessonLimits = { label_words?: number; scene_words?: number; sentences?: number; dry_run?: boolean };
 // A loaded and checked template; `dir` is the folder it was read from. A shape with no slot box uses the whole frame.
 // `shots` true means its chapters' scenes are compiled from shots/<id>.json by `oldguy shots` (the flat art library).
 type Template = {
@@ -51,6 +53,11 @@ type Template = {
   // The parts every video in this template tells, in order (codewalk: today, how, walkthrough, recap). Each designed
   // scene names its part with data-og-part="<part>"; the lesson check wants every part, in this order.
   parts?: string[];
+  // true: the video lists the ways the feature breaks in breaks.json and shows how each one ends (lib/breaks.mts).
+  breaks?: boolean;
+  // The template's own lesson limits: words per label, words drawn per scene (code editors aside), sentences per
+  // chapter, and dry_run: true when at least half the chapters must run real code by hand (data-og-dry).
+  lesson?: LessonLimits;
   // Other shapes a video may take, chosen by a "mode: <name>" line in script.md (codewalk: architecture). A mode
   // has its own parts, and may ask fewer chapters to name the running example (example_share, 0 to 1).
   modes?: Record<string, { parts: string[]; example_share?: number }>;
@@ -215,6 +222,13 @@ function validateTemplate(raw: unknown, dir: string): string[] {
   if (raw.background !== undefined && !numberIn(raw.background_seconds, 1, 36000)) errs.push('background_seconds must give the background loop\'s length in seconds');
   if (raw.background === undefined && raw.background_seconds !== undefined) errs.push('background_seconds needs a background');
   if (raw.shots !== undefined && typeof raw.shots !== 'boolean') errs.push('shots must be true or false');
+  if (raw.breaks !== undefined && typeof raw.breaks !== 'boolean') errs.push('breaks must be true or false');
+  if (raw.lesson !== undefined) {
+    const l = raw.lesson;
+    const whole = (v: unknown, lo: number, hi: number) => v === undefined || (Number.isInteger(v) && numberIn(v, lo, hi));
+    const ok = isObject(l) && whole(l.label_words, 3, 24) && whole(l.scene_words, 20, 400) && whole(l.sentences, 3, 30) && (l.dry_run === undefined || typeof l.dry_run === 'boolean');
+    if (!ok) errs.push('lesson takes label_words (3 to 24), scene_words (20 to 400), sentences (3 to 30) and dry_run (true or false)');
+  }
   if (raw.parts !== undefined) {
     const parts = raw.parts;
     const ok = Array.isArray(parts) && parts.length >= 2 && parts.length <= 8 && parts.every((x) => typeof x === 'string' && SLUG.test(x)) && new Set(parts).size === parts.length;
@@ -296,4 +310,4 @@ export {
   SHAPES, SHAPE_LIST, DEFAULT_TEMPLATE, DEFAULT_SHAPE, templatesRoot, templateIds, loadTemplate, listTemplates, validateTemplate,
   voiceFor, isShape, slotBox, sampleFiles, SAMPLE_VIDEO, SAMPLE_POSTER,
 };
-export type { Shape, Speaker, Pace, Asset, Template, CaptionMode, VisualBeat, SlotBox };
+export type { LessonLimits, Shape, Speaker, Pace, Asset, Template, CaptionMode, VisualBeat, SlotBox };

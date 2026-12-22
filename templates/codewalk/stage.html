@@ -1,16 +1,23 @@
 <style>
-/* Code Walkthrough: the oldguy board (near-black, a faint warm grid), the scene on the full frame (system.mjs leaves
-   the bottom 180 px free), the line being said as a caption on a panel plate with a yellow edge, and the claim's
-   source as the brand's cream chip with a coral edge at the top right (as in Old Guy Tutor).
-   Brand palette (scene-kit/theme.css): yellow #F6C945, orange #FF8A1F, near-black #14110A, panel #2A2417,
-   off-white #FFF6DC, cream #FFF1CC, coral #FF6B57. Contrast: off-white on panel 14.28; near-black on cream 17.0. */
-#root { background: #14110A; }
-.cw-grid { position: absolute; inset: 0; background-image: linear-gradient(rgba(246, 201, 69, 0.05) 1px, transparent 1px), linear-gradient(90deg, rgba(246, 201, 69, 0.05) 1px, transparent 1px); background-size: 48px 48px; }
-.og-cap { position: absolute; left: 200px; top: 912px; width: 1520px; box-sizing: border-box; padding: 18px 40px 22px; background: #2A2417; border: 3px solid #4A412C; border-left: 10px solid #F6C945; color: #FFF6DC; font: 500 38px/1.3 var(--og-font); text-align: center; opacity: 0; }
-.og-chip { position: absolute; right: 40px; top: 36px; max-width: 760px; box-sizing: border-box; padding: 6px 16px 8px 118px; border-radius: 10px; background: #FFF1CC; color: #14110A; border-left: 8px solid #FF6B57; font: 600 24px/1.3 var(--og-font-mono); font-variant-ligatures: none; overflow-wrap: anywhere; }
-.og-chip::before { content: "SOURCE"; position: absolute; left: 14px; top: 11px; font: 900 18px var(--og-font); letter-spacing: 0.12em; color: #B8402F; }
+/* Code Walkthrough: a white board with bold tracks (like a transit map) and plain drawn objects on the left, a dark code
+   editor on the right (examples/editor.mjs). Its own palette, not the oldguy yellow and black: the kit's --og-* names are
+   given light values here, so the ready builders follow. Yellow's job ("new now") is done by blue on white.
+   Contrast on white #FBFCFD: ink 15.6, dim 5.9, blue 5.8, green 5.0, red 4.8, orange 4.9, violet 6.6; editor text on
+   its panel 13.9. The renderer fetches these two
+   fonts once and keeps them; a system font would be silently replaced. */
+#root {
+  --og-font: Montserrat, sans-serif; --og-font-mono: "JetBrains Mono", monospace;
+  --og-black: #FBFCFD; --og-panel: #EEF3F8; --og-line: #C3CFDD; --og-text: #14213D; --og-dim: #56657F;
+  --og-yellow: #0A66C2; --og-orange: #B8500A; --og-green: #0B7F59; --og-blue: #0A66C2; --og-pink: #7B3FA0; --og-red: #D01F37;
+  --cw-ink: #14213D; --cw-blue: #0A66C2; --cw-green: #0E8F66; --cw-orange: #F28C28; --cw-violet: #7B3FA0; --cw-red: #D7263D;
+  --cw-card: #E9B97A; --cw-card-edge: #CF9A58; --cw-wait: #8D99AE; --cw-floor: #DCE7EE; --cw-glow: #FFE9A8;
+  --cw-ed: #0F1B33; --cw-ed-bar: #1A2946; --cw-ed-band: #223A63; --cw-ed-veil: rgba(15, 27, 51, 0.6); --cw-ed-text: #E8EEF8; --cw-ed-dim: #AAB8D1; --cw-ed-no: #FF8E9B; --cw-now: #FFC94D;
+  --cw-k: #7CB7FF; --cw-s: #8FE0B0; --cw-n: #FFB27A; --cw-f: #D9B8FF;
+  background: #FBFCFD;
+}
+#root .og-kicker { left: 80px; top: 48px; font: 600 24px var(--og-font); letter-spacing: 0; text-transform: none; color: var(--og-dim); }
+#root .og-title { left: 80px; top: 84px; max-width: 860px; font: 800 52px/1.12 var(--og-font); }
+.og-chip { position: absolute; left: 80px; bottom: 28px; max-width: 860px; font: 400 20px/1.3 var(--og-font-mono); font-variant-ligatures: none; color: #56657F; overflow-wrap: anywhere; }
 </style>
-<div class="cw-grid"></div>
 <!-- oldguy:slot -->
-<!-- oldguy:captions -->
 <!-- oldguy:chips -->
