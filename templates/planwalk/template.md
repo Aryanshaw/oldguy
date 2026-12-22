@@ -13,7 +13,8 @@ Besides the usual top section, three kinds of line:
   project.
 - `example: <one concrete thing>`: an order, a request, a box, taken from the plan. If the plan has none, a plainly
   generic one.
-- `skip: <heading>`: one line for each `##` section the video does not show (an appendix, a change log).
+- `skip: <heading>`: one line for each section the video does not show (an appendix, a change log). A section is a `##`
+  or `###` heading, or a later `#`, with text of its own; a claim shows the section it starts in.
 
 Read the whole plan before the storyboard. Every claim cites the plan and nothing else.
 
@@ -74,6 +75,8 @@ ${pane.js}
   `var(--pw-*)` colours. It names the running example, and changes on the sentence about the change.
 - **The trail** appears from the `map` chapter on: `done: 0, current: null` on the map, all done in `done`. Dashed means
   "not explained yet", not "not built yet".
+- **A long section** is cut in the preview to the lines near each claim and its quote. If the builder says the preview
+  is too big, cite fewer places or split the chapter.
 - **The preview** takes `progress` only in step chapters. It lays out and lights everything from `sentences` and
   `sources`; write no tweens for it.
 - Labels are short: the page on the right already has the words.

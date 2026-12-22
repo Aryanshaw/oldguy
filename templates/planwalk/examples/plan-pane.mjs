@@ -25,6 +25,8 @@ const TEXT_X = 98;
 const MARK_W = 30;       // room for a list marker
 const INDENT = 24;
 const CODE_SHOWN = 4;    // lines of a fenced block shown before it is cut short
+const NEAR = 10;         // lines kept each side of where a claim starts and where its quote is
+const MAX_BYTES = 90 * 1024; // a scene takes 100 KB, and the picture and trail need the rest
 
 const fail = (msg) => { throw new Error(`planwalk: ${msg}`); };
 // Plan text as markup. "=" and ":" are escaped too, so no plan can read as an attribute or a script link.
@@ -70,9 +72,19 @@ function rowsOf(text, maxPx) {
   return rowSpans(text, maxPx).map((r) => r.text);
 }
 
-// A line as the page shows it: markdown marks, list markers and link targets gone, spaces collapsed.
+// Markdown marks inside a line, gone only where markdown would take them: code spans stay as written, and so do stars
+// and brackets that are part of a word or a pattern (2**10, lib/**/*.mts, foo[0](x)).
+function inline(text) {
+  const code = [];
+  return text.replace(/`([^`]*)`/g, (_, span) => `\u0001${code.push(span) - 1}\u0001`)
+    .replace(/(?<![\w\])])!?\[([^\]]*)\]\([^)]*\)/g, '$1')
+    .replace(/(?<![\w*/.])\*\*(?=[^\s*/.])(.+?)(?<=[^\s*/])\*\*(?![\w*/])/g, '$1')
+    .replace(/\u0001(\d+)\u0001/g, (_, i) => code[i]);
+}
+
+// A line as the page shows it: heading, quote and list markers gone, spaces collapsed.
 function plain(line) {
-  return line.replace(/^\s*(#{1,6}\s+|>\s*|[-*+]\s+(\[[ xX]\]\s+)?|\d+\.\s+)/, '').replace(/\[([^\]]*)\]\([^)]*\)/g, '$1').replace(/\*\*|`/g, '').replace(/\s+/g, ' ').trim();
+  return inline(line.replace(/^\s*(#{1,6}\s+|>\s*|[-*+]\s+(\[[ xX]\]\s+)?|\d+\.\s+)/, '')).replace(/\s+/g, ' ').trim();
 }
 
 // Collapses whitespace, the way the claim audit compares a quote with its lines.
@@ -106,24 +118,33 @@ function cited(src, file, sentences, sources) {
       const [from, to] = source.lines ?? [];
       const quote = squash(String(source.quote ?? ''));
       if (!quote || !squash(src.slice(from - 1, to).join('\n')).includes(quote)) fail(`sentence ${i} (source ${id}): the quote is not on line ${from}-${to} of ${file}`);
-      return { from, to, quote: source.quote.split('\n').map(plain).join(' ').trim() };
+      // the line the quote starts on: the last one from which the rest of the range still holds it
+      let at = to;
+      while (at > from && !squash(src.slice(at - 1, to).join('\n')).includes(quote)) at -= 1;
+      return { from, to, at, quote: source.quote.split('\n').map(plain).join(' ').trim() };
     });
     if (!cites.length) fail(`sentence ${i} is a claim with no source`);
     return [{ sentence: i, kind: 'claim', cites }];
   });
 }
 
-// The lines put on the page: the sections that hold cited lines and one each side, with long code blocks cut short.
+// The lines put on the page: the sections that hold cited lines and one each side. Lines far from where a claim starts
+// and from its quote are cut to "… N more lines", and so are long code blocks, so a long plan still fits one scene.
 function visible(lines, steps) {
-  const lit = new Set(steps.flatMap((s) => s.cites.flatMap((c) => lines.slice(c.from - 1, c.to).map((l) => l.no))));
+  const cites = steps.flatMap((s) => s.cites);
+  const lit = new Set(cites.flatMap((c) => lines.slice(c.from - 1, c.to).map((l) => l.no)));
   const sections = new Set([...lit].flatMap((no) => { const s = lines[no - 1].section; return [s - 1, s, s + 1]; }));
   if (!sections.size) [0, 1, 2].forEach((s) => sections.add(s));
+  const anchors = cites.length ? cites : [{ from: 1, at: 1, to: 1 }];
+  const near = (no) => anchors.some((c) => Math.abs(no - c.from) <= NEAR || Math.abs(no - c.at) <= NEAR || no === c.to);
   const out = [];
   let cut = 0;
-  const flush = () => { if (cut) out.push({ kind: 'more', text: `… ${cut} more line${cut === 1 ? '' : 's'}`, section: out.at(-1)?.section ?? 0 }); cut = 0; };
+  let cutIn = 0;
+  const flush = () => { if (cut) out.push({ kind: 'more', text: `… ${cut} more line${cut === 1 ? '' : 's'}`, section: cutIn }); cut = 0; };
   for (const line of lines) {
     if (!sections.has(line.section) || line.kind === 'fence') continue;
-    if (line.kind === 'code' && line.inFence > CODE_SHOWN && !lit.has(line.no)) { cut += 1; continue; }
+    const keep = line.kind === 'code' ? line.inFence <= CODE_SHOWN || (lit.has(line.no) && near(line.no)) : line.kind === 'h' || near(line.no);
+    if (!keep) { cut += 1; cutIn = line.section; continue; }
     flush();
     out.push(line);
   }
@@ -270,12 +291,16 @@ function planPane(root, { file, sentences, sources, progress, id = 'plan' }) {
 #${id} .sec[data-on="1"] .no { color: var(--pw-text); }
 #${id} .band { left: 14px; width: ${PANE.w - 28}px; border-radius: 10px; background: var(--pw-wash); box-shadow: inset 10px 0 0 var(--pw-coral); }
 #${id}-note { left: 34px; right: 34px; bottom: 26px; z-index: 2; border-radius: 12px; background: var(--pw-text); color: var(--pw-paper); text-align: center; font-weight: 700; line-height: 66px; }`;
-  return {
+  const out = {
     css,
     js: js.join('\n'),
     steps,
     html: `<og-doc id="${id}"><span class="file">${esc(path.basename(file))}</span>${bar}<span class="view"><span id="${id}-page" data-layout-allow-overflow>${bands}${body}</span></span><span id="${id}-note">background, not from the plan</span></og-doc>`,
   };
+  if (Buffer.byteLength(out.css + out.js + out.html) > MAX_BYTES) {
+    fail(`the preview is too big for one scene (cited lines ${spoken.flatMap((s) => s.cites.map((c) => `${c.from}-${c.to}`)).join(', ')}): cite fewer places, or split the chapter`);
+  }
+  return out;
 }
 
 export { planPane, rowsOf, widthOf, PANE };

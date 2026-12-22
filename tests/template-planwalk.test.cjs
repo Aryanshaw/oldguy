@@ -104,3 +104,29 @@ test('the sample video passes the lesson check', (t) => {
   execFileSync('node', [path.join(DIR, 'sample-make.mjs'), path.relative(root, dir)], { cwd: root });
   assert.deepEqual(checkLessonFolder(dir), []);
 });
+
+// The words the pane shows: tags gone, entities back to characters.
+const shown = (html) => html.replace(/<[^>]*>/g, '').replace(/&#61;/g, '=').replace(/&#58;/g, ':').replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&');
+
+test('the page shows the plan as written: stars, brackets and code spans stay', async () => {
+  const { planPane } = await pane();
+  const lines = ['Allow 2**10 files.', 'Match lib/**/*.mts here.', 'Call foo[0](x) twice.', 'The `player/dist/**` assets ship.', 'A **bold** word, a [link](u.md) and ![a picture](i.png).'];
+  const p = planPane(tmp(lines.join('\n')), { file: 'plan.md', sources: [source(1, lines[0])], sentences: [claim(1)] });
+  const text = shown(p.html);
+  for (const kept of ['2**10 files', 'lib/**/*.mts', 'foo[0](x)', 'player/dist/** assets', 'A bold word, a link and a picture.']) assert.ok(text.includes(kept), kept);
+});
+
+test('a long plan still makes a chapter: lines far from the cited ones are cut', async () => {
+  const { planPane } = await pane();
+  const { scaffoldChapter } = await chapter();
+  const lines = Array.from({ length: 700 }, (_, i) => `Line number ${i + 1} says something long enough to take a whole row of the page.`);
+  const root = tmp(lines.join('\n'));
+  // a claim on the whole plan, quoting a line far from its start
+  const sources = [{ id: 's400', file: 'plan.md', lines: [1, 700], quote: lines[399] }];
+  const p = planPane(root, { file: 'plan.md', sources, sentences: [claim(400)] });
+  assert.match(shown(p.html), /Line number 400 says/);
+  assert.match(p.html, /more lines/);
+  assert.doesNotMatch(shown(p.html), /Line number 200 says/);
+  const html = `<style>${p.css}</style>${p.html}<script data-oldguy-timeline>${p.js}</script>`;
+  scaffoldChapter({ root, id: 'a', title: 'A', sources, sentences: [claim(400)], scene: [{ piece: 'design', params: { html }, beat: 0 }] });
+});

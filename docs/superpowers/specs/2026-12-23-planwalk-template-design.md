@@ -24,8 +24,8 @@ Every video has these parts, in this order (`parts` in `template.json`):
 For a spec, a "step" is each piece or decision, in the document's order. The trail shows at most seven stops, so a
 large plan groups its steps into named stages.
 
-**Walking the whole plan.** The `step` chapters cite the plan in document order. Every `##` section is cited by a chapter
-other than the map, or listed in `script.md` as `skip: <heading>`, and the map chapter says what is skipped. The lesson check
+**Walking the whole plan.** The `step` chapters cite the plan in document order. Every `##` and `###` section with text of its own
+(and a later `#`) is cited by a claim that starts in it, in a chapter other than the map, or listed in `script.md` as `skip: <heading>`, and the map chapter says what is skipped. The lesson check
 enforces both.
 
 **When the plan leaves a part empty, nothing is made up:**
@@ -72,7 +72,8 @@ disagree with the fact check.
 Headings, lists and paragraphs are drawn as a readable page, and long lines wrap. The pane holds about 17 rows of 40
 characters. Real plans in this project have lines up to 1,249 characters, so scrolling follows the quoted words, not
 the line or section. A code block shows its first four lines and "N more lines", opening up when a sentence cites
-inside it. Tables show as plain text.
+inside it. In a long section, lines far from the cited place and its quote are cut the same way, so the scene stays
+under its size limit. Tables show as plain text.
 
 ## Where the plan comes from
 

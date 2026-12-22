@@ -53,3 +53,22 @@ test('a plan file outside the project is refused', async () => {
 test('a plan with no headings has nothing to miss', async () => {
   assert.equal(await reasons([['a', 'step', 1]], 'plan: plan.md\n', 'Sell boxes.\nDeliver them.'), '');
 });
+
+test('subsections count, and so does the text under a later # heading', async () => {
+  const plan = ['# Title', 'About.', '## A', 'a.', '# Phase B', '', '### Task B1', 'do one.', '### Task B2', 'do two.'].join('\n');
+  const said = await reasons([['a', 'step', 4]], 'plan: plan.md\n', plan);
+  assert.match(said, /"Task B1" is never shown/);
+  assert.match(said, /"Task B2" is never shown/);
+  assert.doesNotMatch(said, /"Phase B"|"Title"/, 'a heading with no text of its own, and the title, are not sections');
+});
+
+test('a range that runs across sections shows only the one it starts in', async () => {
+  const root = fs.mkdtempSync(path.join(os.tmpdir(), 'planwalk-'));
+  const dir = path.join(root, '.oldguy', 'v');
+  fs.mkdirSync(path.join(dir, 'specs'), { recursive: true });
+  fs.writeFileSync(path.join(root, 'plan.md'), '## One\na.\n## Two\nb.\n');
+  fs.writeFileSync(path.join(dir, 'script.md'), 'plan: plan.md\n');
+  fs.writeFileSync(path.join(dir, 'specs', 'r.json'), JSON.stringify({ sources: [{ id: 's', file: 'plan.md', lines: [1, 4], quote: 'a.' }], sentences: [{ text: 'All.', kind: 'claim', source_ids: ['s'] }] }));
+  const found = (await load()).checkPlanWalk(dir, [{ id: 'r', scenes: ['<i data-og-part="done"></i>'] }]).map((f) => f.reason).join('\n');
+  assert.match(found, /"Two" is never shown/);
+});

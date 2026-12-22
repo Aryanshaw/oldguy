@@ -31,7 +31,7 @@ Write all of them to `.oldguy/<slug>/sources.json` as a list, and list each chap
 
 ## 3. Sentences
 
-Every sentence in the narration is one of two kinds:
+Every sentence in the narration is one of three kinds:
 
 ```json
 {"text": "The new todo is added to the list in memory.", "kind": "claim", "source_ids": ["s1"]}

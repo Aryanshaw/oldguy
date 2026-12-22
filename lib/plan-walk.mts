@@ -1,13 +1,13 @@
 // A video about a plan walks the whole plan (templates with `basics: true`): script.md names the plan file, every claim
-// cites it, the step chapters go through it in its own order, and every `##` section is either cited or named in a
-// "skip:" line. Without this a video can light up three lines it likes and look complete.
+// cites it, the step chapters go through it in its own order, and every section is either cited (by a claim that starts
+// in it) or named in a "skip:" line. Without this a video can light up three lines it likes and look complete.
 import fs from 'node:fs';
 import path from 'node:path';
 import { escapesRoot } from './audit.mts';
 
 // One thing wrong with the walk, in the lesson check's shape.
 type WalkFinding = { id: string; reason: string };
-// One `##` section of the plan: its heading and the 1-based lines it covers.
+// One section of the plan: its heading and the 1-based lines it covers.
 type Section = { heading: string; from: number; to: number };
 // One line range a claim cites, with the sentence that cites it and the file it names.
 type Cite = { sentence: number; file: string; from: number; to: number };
@@ -21,19 +21,28 @@ function readText(file: string): string | null {
   }
 }
 
-// The `##` sections of a plan; a heading inside a fenced code block is code, not a section.
+// The sections a video must walk: every `##` and `###` heading, and a `#` heading after the title, that has text of its
+// own before the next heading. A heading inside a fenced code block is code, not a section.
 function sectionsOf(plan: string): Section[] {
   const out: Section[] = [];
-  let open: Section | null = null;
+  let open: (Section & { text: boolean }) | null = null;
   let fence = false;
+  let titled = false;
+  const close = (to: number) => { if (open?.text) out.push({ heading: open.heading, from: open.from, to }); open = null; };
   const lines = plan.split(/\r?\n/);
   lines.forEach((line, i) => {
     if (/^\s*(```|~~~)/.test(line)) fence = !fence;
-    if (fence || !/^#{1,2}\s/.test(line)) return;
-    if (open) open.to = i;
-    open = line.startsWith('## ') ? { heading: line.slice(3).trim(), from: i + 1, to: lines.length } : null;
-    if (open) out.push(open);
+    const heading = fence ? null : /^(#{1,3})\s+(.*)$/.exec(line);
+    if (!heading) {
+      if (open && line.trim() && !/^\s*-{3,}\s*$/.test(line)) open.text = true;
+      return;
+    }
+    close(i);
+    const title = heading[1] === '#' && !titled;
+    titled ||= heading[1] === '#';
+    if (!title) open = { heading: heading[2].trim(), from: i + 1, to: i + 1, text: false };
   });
+  close(lines.length);
   return out;
 }
 
@@ -81,7 +90,7 @@ function checkPlanWalk(slugDir: string, chapters: { id: string; scenes: string[]
   }
   const skipped = new Set([...script.matchAll(/^skip:\s*(.+)$/gim)].map((m) => m[1].trim().toLowerCase()));
   for (const s of sectionsOf(plan)) {
-    if (skipped.has(s.heading.toLowerCase()) || shown.some((c) => c.from <= s.to && c.to >= s.from)) continue;
+    if (skipped.has(s.heading.toLowerCase()) || shown.some((c) => c.from >= s.from && c.from <= s.to)) continue;
     out.push({ id: 'video', reason: `plan section "${s.heading}" is never shown: cite it or add "skip: ${s.heading}"` });
   }
   return out;
