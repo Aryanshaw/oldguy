@@ -43,4 +43,14 @@ starts, the file where it ends, the planned chapter count, and the running examp
 line, `example: the todo "buy milk"` (a real request, job or value from the code, or a plainly generic one; see
 [teaching.md](teaching.md)). The chapters themselves come in the storyboard step.
 
-**Gate:** `script.md` names one flow, its start file, its end file, a planned chapter count and an `example:` line; or you stopped with one question and wrote nothing.
+## 6. When the subject is a plan
+
+"Walk me through this plan", "explain this spec" and "teach me this proposal" are about a document, not a flow in the
+code. Use the `planwalk` template and its `template.md`.
+
+- A plan inside the project is cited where it is, and never edited. Pasted text, a file from outside the project, or a
+  PDF or other document is first saved as a text copy, `.oldguy/<slug>/plan.md`.
+- No plan file and nothing pasted: ask for it, once, and create no chapters.
+- In `script.md` write `plan: <path>` in place of the start and end files.
+
+**Gate:** `script.md` names one flow, its start file, its end file (a plan video: its `plan:` line), a planned chapter count and an `example:` line; or you stopped with one question and wrote nothing.
