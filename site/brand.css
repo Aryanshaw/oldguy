@@ -1,0 +1,29 @@
+/* oldguy brand tokens. The guide is docs/assets/brand/GUIDE.md. */
+
+@font-face { font-family: Archivo; font-weight: 500; font-display: swap; src: url(fonts/archivo-500.woff2) format("woff2"); }
+@font-face { font-family: Archivo; font-weight: 700; font-display: swap; src: url(fonts/archivo-700.woff2) format("woff2"); }
+@font-face { font-family: Archivo; font-weight: 900; font-display: swap; src: url(fonts/archivo-900.woff2) format("woff2"); }
+
+:root {
+  /* colour */
+  --og-yellow: #F6C945;
+  --og-orange: #FF8A1F;
+  --og-black: #14110A;
+  --og-cream: #FFF1CC;
+  --og-coral: #FF6B57;
+  --og-white: #FFFFFF;
+  --og-panel: #1B1810;
+  --og-line: #4A412C;
+  --og-dim: #C9BFA3;
+
+  /* type */
+  --og-font: Archivo, system-ui, sans-serif;
+  --og-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+
+  /* edges: a hard border and a hard shadow, never a soft one */
+  --og-border: 3px solid var(--og-black);
+  --og-shadow: 4px 4px 0 var(--og-black);
+  --og-shadow-lg: 10px 10px 0 var(--og-black);
+  --og-radius: 12px;
+  --og-radius-lg: 22px;
+}
