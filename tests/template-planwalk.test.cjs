@@ -92,3 +92,15 @@ test('the trail draws two to seven stops', async () => {
   assert.throws(() => trail({ stops: Array(8).fill('A'), done: 0, current: null }), /2 to 7 stops/);
   assert.throws(() => trail({ stops: ['A', 'a name far too long to fit under one stop'], done: 0, current: null }), /24 characters/);
 });
+
+test('the sample video passes the lesson check', (t) => {
+  const { execFileSync } = require('node:child_process');
+  const { checkLessonFolder } = require('../lib/lesson.mts');
+  const root = path.join(__dirname, '..');
+  fs.mkdirSync(path.join(root, '.oldguy'), { recursive: true });
+  // two levels below the repo, where the plan check looks for the project root
+  const dir = fs.mkdtempSync(path.join(root, '.oldguy', 't-planwalk-'));
+  t.after(() => fs.rmSync(dir, { recursive: true, force: true }));
+  execFileSync('node', [path.join(DIR, 'sample-make.mjs'), path.relative(root, dir)], { cwd: root });
+  assert.deepEqual(checkLessonFolder(dir), []);
+});

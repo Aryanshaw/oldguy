@@ -11,10 +11,12 @@
 import fs from 'node:fs';
 import path from 'node:path';
 
-const PANE = { x: 1170, y: 36, w: 714, h: 1008, rowW: 580, viewH: 896 };
-const HEAD = PANE.h - PANE.viewH;
+// viewH stops short of the pane's foot, so a half-shown row is cut over the page, never over the dark ground.
+const PANE = { x: 1170, y: 36, w: 714, h: 1008, rowW: 580, viewH: 872 };
+const HEAD = 112;
 const ROW = 50;
-const HEADING_ROW = 62;
+const HEADING_ROW = 46;
+const HEADING_PAD = 16;
 const BLANK = 24;
 const FONT = 28;
 const HEADING_FONT = 33;
@@ -35,7 +37,7 @@ function charWidth(c) {
   if (/[frt()[\]{}/\\"-]/.test(c)) return 0.46 * FONT;
   if (/[mMW@%]/.test(c)) return 1.1 * FONT;
   if (/[wA-Z]/.test(c)) return 0.86 * FONT;
-  return c.codePointAt(0) > 0x2e7f ? 1.1 * FONT : 0.66 * FONT;
+  return c.codePointAt(0) > 0x2e7f ? 1.1 * FONT : 0.62 * FONT;
 }
 
 // The width of a text in pixels at the body font.
@@ -140,8 +142,9 @@ function layout(lines) {
     const width = code ? () => CODE_FONT * 0.6 : charWidth;
     const step = l.kind === 'h' ? HEADING_ROW : ROW;
     const rows = l.text ? rowSpans(l.text, max / scale, (c) => (c.length === 1 ? width(c) : widthOf(c))) : [];
-    const h = rows.length ? rows.length * step : BLANK;
-    const at = { ...l, x, y, h, step, rows };
+    const pad = l.kind === 'h' ? HEADING_PAD : 0;
+    const h = rows.length ? rows.length * step + pad : BLANK;
+    const at = { ...l, x, y: y + pad, h: h - pad, step, rows };
     y += h;
     return at;
   });
@@ -259,18 +262,19 @@ function planPane(root, { file, sentences, sources, progress, id = 'plan' }) {
 #${id} b[data-on="1"] { background: var(--pw-mark); }
 #${id} .file { left: 34px; top: 22px; font-weight: 800; } #${id} .step { right: 34px; top: 22px; font-weight: 700; font-size: 26px; color: var(--pw-faint); }
 #${id} .pip { top: 80px; height: 10px; border-radius: 5px; background: var(--pw-rule); } #${id} .pip.done { background: var(--pw-coral); }
-#${id} .view { left: 0; top: ${HEAD}px; width: ${PANE.w}px; height: ${PANE.viewH}px; overflow: hidden; }
+#${id} .view { left: 0; top: ${HEAD}px; width: ${PANE.w}px; height: ${PANE.viewH}px; overflow: hidden; clip-path: inset(0); }
 #${id}-page { left: 0; top: 0; width: ${PANE.w}px; height: ${height}px; }
 #${id} .sec { position: static; color: var(--pw-faint); } #${id} .sec[data-on="1"] { color: var(--pw-text); }
 #${id} .row { white-space: pre; z-index: 1; } #${id} .row.h { font: 800 ${HEADING_FONT}px/${HEADING_ROW}px var(--og-font); } #${id} .row.code, #${id} .row.more { font: 400 ${CODE_FONT}px/${ROW}px var(--og-font-mono); }
 #${id} .no { left: 20px; width: 60px; text-align: right; font: 500 22px/${ROW}px var(--og-font-mono); color: var(--pw-faint); } #${id} .mk { z-index: 1; }
+#${id} .sec[data-on="1"] .no { color: var(--pw-text); }
 #${id} .band { left: 14px; width: ${PANE.w - 28}px; border-radius: 10px; background: var(--pw-wash); box-shadow: inset 10px 0 0 var(--pw-coral); }
 #${id}-note { left: 34px; right: 34px; bottom: 26px; z-index: 2; border-radius: 12px; background: var(--pw-text); color: var(--pw-paper); text-align: center; font-weight: 700; line-height: 66px; }`;
   return {
     css,
     js: js.join('\n'),
     steps,
-    html: `<og-doc id="${id}"><span class="file">${esc(path.basename(file))}</span>${bar}<span class="view"><span id="${id}-page">${bands}${body}</span></span><span id="${id}-note">background, not from the plan</span></og-doc>`,
+    html: `<og-doc id="${id}"><span class="file">${esc(path.basename(file))}</span>${bar}<span class="view"><span id="${id}-page" data-layout-allow-overflow>${bands}${body}</span></span><span id="${id}-note">background, not from the plan</span></og-doc>`,
   };
 }
 
