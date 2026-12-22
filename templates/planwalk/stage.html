@@ -1,0 +1,20 @@
+<style>
+/* Plan Walkthrough: a deep green ground with a cream trail of steps and drawn objects on the left, and the plan's own
+   text on a cream page on the right (examples/plan-pane.mjs). Its own palette, not the oldguy yellow and black: the
+   kit's --og-* names are given these values, so the ready builders follow. Contrast on the ground: ink 12, later 5.9;
+   on the page: text 15, faint 4.6. The renderer fetches these two fonts once and keeps them. */
+#root {
+  --pw-ground: #10362B; --pw-ink: #FBF4E2; --pw-mint: #7FD8A6; --pw-coral: #FF6B4A; --pw-later: #8FB3A5;
+  --pw-paper: #FBF4E2; --pw-text: #14241D; --pw-faint: #5F7269; --pw-wash: #FFD9CF; --pw-mark: #FFAE9B; --pw-rule: #D8D0B8;
+  --og-font: Montserrat, sans-serif; --og-font-mono: "JetBrains Mono", monospace;
+  --og-black: #10362B; --og-panel: #174636; --og-line: #2E5E4C; --og-text: #FBF4E2; --og-dim: #8FB3A5;
+  --og-yellow: #7FD8A6; --og-orange: #FF6B4A; --og-green: #7FD8A6; --og-blue: #8CC8FF; --og-pink: #FF9EC4; --og-red: #FF6B4A;
+  background: #10362B;
+}
+#root .og-kicker { left: 60px; top: 60px; font: 800 28px var(--og-font); letter-spacing: 4px; text-transform: uppercase; color: var(--pw-coral); }
+#root .og-title { left: 60px; top: 104px; max-width: 1060px; font: 800 60px/1.12 var(--og-font); color: var(--pw-ink); }
+/* the plan page already shows each cited line, so the source chips stay hidden */
+#root .og-chip { display: none; }
+</style>
+<!-- oldguy:slot -->
+<!-- oldguy:chips -->

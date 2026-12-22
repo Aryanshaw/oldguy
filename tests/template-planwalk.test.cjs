@@ -65,3 +65,30 @@ test('a long code block shows four lines and the cited one', async () => {
   assert.match(p.html, /more lines/);
   assert.doesNotMatch(p.html, /call_10\(\)/);
 });
+
+test('the planwalk template loads with its parts and limits', () => {
+  const { loadTemplate } = require('../lib/template.mts');
+  const t = loadTemplate('planwalk');
+  assert.deepEqual(t.parts, ['problem', 'basics', 'map', 'step', 'done']);
+  assert.equal(t.basics, true);
+  assert.deepEqual(t.lesson, { label_words: 12, scene_words: 60, sentences: 14, code_share: 0, dry_run: false });
+  assert.deepEqual(t.shapes, ['16:9']);
+});
+
+test('the stage defines every colour the builders use', () => {
+  const read = (f) => fs.readFileSync(path.join(DIR, '..', f), 'utf8');
+  const stage = read('stage.html');
+  const used = new Set([...(read('examples/plan-pane.mjs') + read('examples/trail.mjs')).matchAll(/var\((--pw-[a-z]+)\)/g)].map((m) => m[1]));
+  for (const name of used) assert.match(stage, new RegExp(`${name}:`), name);
+});
+
+test('the trail draws two to seven stops', async () => {
+  const { trail } = await import(path.join(DIR, 'trail.mjs'));
+  const names = ['Find a farm', 'Take 20 orders', 'Pack 20 boxes', 'Deliver Saturday', 'Grow to 60'];
+  const t = trail({ stops: names, done: 2, current: 2 });
+  assert.equal((t.html.match(/class="pw-stop /g) ?? []).length, 5);
+  assert.equal((t.html.match(/pw-stop done/g) ?? []).length, 2);
+  assert.doesNotMatch(t.css, /#[0-9A-Fa-f]{6}\b/);
+  assert.throws(() => trail({ stops: Array(8).fill('A'), done: 0, current: null }), /2 to 7 stops/);
+  assert.throws(() => trail({ stops: ['A', 'a name far too long to fit under one stop'], done: 0, current: null }), /24 characters/);
+});

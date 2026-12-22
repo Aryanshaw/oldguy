@@ -1,0 +1,44 @@
+{
+  "id": "planwalk",
+  "version": 1,
+  "title": "Plan Walkthrough",
+  "description": "Teaches a written plan, spec or proposal from the basics, for someone who has never seen it: a drawn picture and a trail of its steps on the left, the plan's own text on the right, lit line by line as it is explained.",
+  "tags": [
+    "plan",
+    "beginner",
+    "step-by-step"
+  ],
+  "shapes": [
+    "16:9"
+  ],
+  "default_shape": "16:9",
+  "speakers": [],
+  "narrator_voice": "af_heart",
+  "pace": {
+    "voice_speed": 0.9,
+    "line_gap_ms": 700,
+    "max_words_per_line": 24,
+    "captions": "none",
+    "visual_beat": "sentence",
+    "chapter_seconds": [
+      30,
+      90
+    ]
+  },
+  "assets": [],
+  "basics": true,
+  "parts": [
+    "problem",
+    "basics",
+    "map",
+    "step",
+    "done"
+  ],
+  "lesson": {
+    "label_words": 12,
+    "scene_words": 60,
+    "sentences": 14,
+    "code_share": 0,
+    "dry_run": false
+  }
+}
