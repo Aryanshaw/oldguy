@@ -6,6 +6,7 @@ import path from 'node:path';
 import { readOrder } from './chapter-scan.mts';
 import { templateOfVideo } from './settings.mts';
 import { checkBreaks } from './breaks.mts';
+import { checkPlanWalk } from './plan-walk.mts';
 import type { LessonLimits } from './template.mts';
 
 // One thing that breaks a lesson rule: where ("video", a chapter id, "<id> sentence 2") and why.
@@ -265,7 +266,8 @@ function checkLessonFolder(slugDir: string): LessonFinding[] {
   }
   // a mode draws with its own parts and builders, so only the plain video lists its breaks
   const breaks = template?.breaks && !mode ? checkBreaks(slugDir, chapters) : [];
-  return [...broken, ...checkLesson({ example: readScriptLine(slugDir, 'example'), chapters, parts, exampleShare, limits: mode ? undefined : template?.lesson, basics: template?.basics }), ...breaks];
+  const walk = template?.basics && !mode ? checkPlanWalk(slugDir, chapters) : [];
+  return [...broken, ...checkLesson({ example: readScriptLine(slugDir, 'example'), chapters, parts, exampleShare, limits: mode ? undefined : template?.lesson, basics: template?.basics }), ...breaks, ...walk];
 }
 
 export { checkLesson, checkLessonFolder, sceneTexts, exampleWords, MAX_SENTENCE_WORDS, MAX_SENTENCES, MAX_LABEL_WORDS, MAX_RECAP_WORDS };
