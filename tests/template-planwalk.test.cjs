@@ -130,3 +130,15 @@ test('a long plan still makes a chapter: lines far from the cited ones are cut',
   const html = `<style>${p.css}</style>${p.html}<script data-oldguy-timeline>${p.js}</script>`;
   scaffoldChapter({ root, id: 'a', title: 'A', sources, sentences: [claim(400)], scene: [{ piece: 'design', params: { html }, beat: 0 }] });
 });
+
+test('a few lines are never folded away: only a long run is cut', async () => {
+  const { planPane } = await pane();
+  const lines = Array.from({ length: 60 }, (_, i) => `Row ${i + 1}.`);
+  const root = tmp(lines.join('\n'));
+  // claims far enough apart to leave a gap of three lines, and one of many
+  const p = planPane(root, { file: 'plan.md', sources: [source(5, 'Row 5.'), source(29, 'Row 29.')], sentences: [claim(5), claim(29)] });
+  const text = shown(p.html);
+  for (const kept of ['Row 16.', 'Row 17.', 'Row 18.']) assert.ok(text.includes(kept), kept);
+  assert.doesNotMatch(text, /Row 50\./);
+  assert.match(p.html, /more lines/);
+});

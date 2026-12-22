@@ -26,6 +26,7 @@ const MARK_W = 30;       // room for a list marker
 const INDENT = 24;
 const CODE_SHOWN = 4;    // lines of a fenced block shown before it is cut short
 const NEAR = 10;         // lines kept each side of where a claim starts and where its quote is
+const FOLD = 4;          // a gap shorter than this is shown, since "3 more lines" saves nothing
 const MAX_BYTES = 90 * 1024; // a scene takes 100 KB, and the picture and trail need the rest
 
 const fail = (msg) => { throw new Error(`planwalk: ${msg}`); };
@@ -138,13 +139,16 @@ function visible(lines, steps) {
   const anchors = cites.length ? cites : [{ from: 1, at: 1, to: 1 }];
   const near = (no) => anchors.some((c) => Math.abs(no - c.from) <= NEAR || Math.abs(no - c.at) <= NEAR || no === c.to);
   const out = [];
-  let cut = 0;
-  let cutIn = 0;
-  const flush = () => { if (cut) out.push({ kind: 'more', text: `… ${cut} more line${cut === 1 ? '' : 's'}`, section: cutIn }); cut = 0; };
+  let held = [];
+  const flush = () => {
+    if (held.length >= FOLD) out.push({ kind: 'more', text: `… ${held.length} more lines`, section: held[0].section });
+    else out.push(...held);
+    held = [];
+  };
   for (const line of lines) {
     if (!sections.has(line.section) || line.kind === 'fence') continue;
     const keep = line.kind === 'code' ? line.inFence <= CODE_SHOWN || (lit.has(line.no) && near(line.no)) : line.kind === 'h' || near(line.no);
-    if (!keep) { cut += 1; cutIn = line.section; continue; }
+    if (!keep) { held.push(line); continue; }
     flush();
     out.push(line);
   }
