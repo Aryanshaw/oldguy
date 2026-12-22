@@ -1,13 +1,13 @@
 {
   "name": "oldguy",
   "version": "0.7.0",
-  "description": "Install oldguy into Claude Code: ask how a feature of your codebase works and get a short narrated video, fact-checked against the code.",
+  "description": "Install oldguy into Claude Code: short narrated videos about your code, plans and documents, fact-checked line by line, in multiple templates.",
   "license": "MIT",
   "author": "Aryan Shaw",
-  "homepage": "https://github.com/Aryanshaw/oldguy",
+  "homepage": "https://aryanshaw.github.io/oldguy/",
   "repository": { "type": "git", "url": "git+https://github.com/Aryanshaw/oldguy.git", "directory": "packages/oldguy" },
   "bugs": "https://github.com/Aryanshaw/oldguy/issues",
-  "keywords": ["claude-code", "claude-code-plugin", "explainer", "video", "codebase", "onboarding"],
+  "keywords": ["claude-code", "claude-code-plugin", "explainer", "video", "codebase", "onboarding", "documentation", "video-templates"],
   "bin": { "oldguy": "index.cjs" },
   "files": ["index.cjs", "lib.cjs", "README.md"],
   "engines": { "node": ">=18" }

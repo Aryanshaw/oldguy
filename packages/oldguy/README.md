@@ -4,6 +4,9 @@ Ask the old guy. Installs [oldguy](https://github.com/Aryanshaw/oldguy) into Cla
 
 Claude yaps. You watch.
 
+Short narrated videos about your code, plans and documents, checked against the real lines, in multiple templates.
+[See it and watch the templates](https://aryanshaw.github.io/oldguy/).
+
 ```
 npx oldguy
 ```

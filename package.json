@@ -3,7 +3,7 @@
   "version": "0.7.0",
   "license": "MIT",
   "private": true,
-  "description": "Claude Code plugin that turns a topic into an explainer video; this CLI does the deterministic steps.",
+  "description": "Claude Code plugin that turns code, plans and documents into narrated, fact-checked explainer videos; this CLI does the deterministic steps.",
   "bin": {
     "oldguy": "bin/oldguy.cjs"
   },

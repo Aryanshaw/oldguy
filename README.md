@@ -18,8 +18,14 @@
 </p>
 
 <p align="center">
-  <strong>Explains anything &middot; every claim cites your code &middot; rendered on your machine</strong><br>
-  <sub>Short narrated chapters about how a feature of <em>your</em> codebase works, checked against the real lines before a word is recorded.</sub>
+  <strong>Explains anything &middot; every claim cites its source &middot; rendered on your machine</strong><br>
+  <sub>Short narrated chapters about your code, plans and documents, checked against the real lines before a word is recorded.</sub>
+</p>
+
+<p align="center">
+  <a href="https://aryanshaw.github.io/oldguy/"><strong>Website</strong></a> &middot;
+  <a href="https://aryanshaw.github.io/oldguy/#templates">Watch the templates</a> &middot;
+  <a href="https://aryanshaw.github.io/oldguy/#arena">Play the footer game</a>
 </p>
 
 ---
@@ -27,8 +33,10 @@
 You know the drill. New repo. A 40-page design doc. A Slack thread from last spring that ends in "let's hop on a
 call". You open the doc, scroll, close it, and go ask someone how checkout works.
 
-oldguy puts a narrator inside Claude Code. Ask how something works, and Claude reads the code and answers with a short
-video: a few chapters, a calm voice, and on every claim, the file and lines it came from.
+oldguy puts a narrator inside Claude Code. Ask how something works, and Claude reads the source and answers with a
+short video: a few chapters, a calm voice, and on every claim, the file and lines it came from.
+
+The source can be your codebase, or something written: a plan, a spec, a proposal, a paper as a PDF, or text you paste.
 
 <p align="center">
   <img src="docs/assets/player.png" width="860" alt="The oldguy player: a chapter playing, a timeline of chapters, and a chat where Claude answers with the code it used">
@@ -68,6 +76,12 @@ You want to know how checkout works.
 /oldguy how does checkout work
 ```
 
+For something written, name the file or paste the text:
+
+```
+/oldguy walk me through docs/plan.md
+```
+
 A few minutes later your browser opens on something like this (an example; your chapters come from your code):
 
 ```
@@ -80,24 +94,68 @@ A few minutes later your browser opens on something like this (an example; your 
 Still confused about step 3? Ask in the chat. Claude answers with the code it used, and when a picture would help,
 it offers **Make this a video**: one click, one new chapter.
 
+## Templates
+
+Same content, multiple ways to hear it. A template sets the voices, characters, layout and pace; the fact-check is the
+same under every one. [Watch a clip of each](https://aryanshaw.github.io/oldguy/#templates).
+
+<table>
+  <tr>
+    <td align="center" width="33%">
+      <a href="https://aryanshaw.github.io/oldguy/#templates"><img src="templates/explainer/sample.jpg" height="150" alt="A frame from the Explainer template"></a><br>
+      <strong>Explainer</strong><br><sub>One calm narrator. The default.</sub><br><code>explainer</code>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://aryanshaw.github.io/oldguy/#templates"><img src="templates/tutor/sample.jpg" height="150" alt="A frame from the Old Guy Tutor template"></a><br>
+      <strong>Old Guy Tutor</strong><br><sub>A two-person lesson</sub><br><code>tutor</code>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://aryanshaw.github.io/oldguy/#templates"><img src="templates/old-and-new/sample.jpg" height="150" alt="A frame from the Old Guy &amp; New Guy template"></a><br>
+      <strong>Old Guy &amp; New Guy</strong><br><sub>Vertical banter over parkour</sub><br><code>old-and-new</code>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="33%">
+      <a href="https://aryanshaw.github.io/oldguy/#templates"><img src="templates/codewalk/sample.jpg" height="150" alt="A frame from the Code Walkthrough template"></a><br>
+      <strong>Code Walkthrough</strong><br><sub>Code line by line, with real values</sub><br><code>codewalk</code>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://aryanshaw.github.io/oldguy/#templates"><img src="templates/planwalk/sample.jpg" height="150" alt="A frame from the Plan Walkthrough template"></a><br>
+      <strong>Plan Walkthrough</strong><br><sub>Your plan, spec or document, taught</sub><br><code>planwalk</code>
+    </td>
+    <td align="center" width="33%">
+      <a href="https://aryanshaw.github.io/oldguy/#templates"><img src="templates/real-life-analogy/sample.jpg" height="150" alt="A frame from the Real-Life Analogy template"></a><br>
+      <strong>Real-Life Analogy</strong><br><sub>The flow as an everyday story</sub><br><code>real-life-analogy</code>
+    </td>
+  </tr>
+</table>
+
+```
+/oldguy:templates
+```
+
+lists them, and `/oldguy:templates tutor` picks one for this project. Add `9:16` or `1:1` for a tall or square video,
+where the template has that shape. oldguy asks before it downloads anything a template needs.
+
 ## How it works
 
 ```
-1. Scope      one flow from your question, for a beginner
+1. Scope      one flow or one document from your question, for a beginner
 2. Verify     every claim cites real lines; a quote that does not match is cut
 3. Narrate    a local voice, with captions timed to it
 4. Render     short chapters, several at once
 5. Watch      a local player, with a chat back to Claude
 ```
 
-Your repository is only read, never edited. If the feature you asked about is not in the code, oldguy says so instead of
-making something up.
+Your repository is only read, never edited. If what you asked about is not there, oldguy says so instead of making
+something up.
 
 ## Commands
 
 | Command | What it does |
 |---------|--------------|
-| `/oldguy <question>` | Make a video about how something in this repo works. |
+| `/oldguy <question>` | Make a video about how something in this repo works, or walk through a plan or document. |
+| `/oldguy:templates` | List the video templates, show one, or pick the one this project uses. |
 | `/oldguy doctor` | Check this machine has what oldguy needs, and offer to set up what is missing. |
 | Chat, in the player | Ask follow-up questions; Claude answers with the code it used. |
 | **Make this a video** | Turn an answer into a new chapter, placed where it fits the story. |
@@ -107,7 +165,7 @@ making something up.
 
 ## FAQ
 
-**Does my code leave my machine?**
+**Does my code or document leave my machine?**
 No more than it already does with Claude Code. The voice, the rendering and the player all run locally.
 
 **Can it be wrong?**

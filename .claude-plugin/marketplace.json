@@ -10,7 +10,7 @@
     {
       "name": "oldguy",
       "source": "./",
-      "description": "Ask the old guy how a feature of your codebase works and get a short narrated video, fact-checked against the code.",
+      "description": "Ask the old guy about your code, a plan or a document and get a short narrated video, fact-checked line by line, in your choice of template.",
       "version": "0.7.0",
       "license": "MIT"
     }

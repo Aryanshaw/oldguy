@@ -1,11 +1,11 @@
 {
   "name": "oldguy",
-  "description": "Ask the old guy. Ask how a feature of your codebase works and get a short narrated video, built from chapters that are fact-checked against the code, in a local player you can chat with.",
+  "description": "Ask the old guy. Get a short narrated video about your code, a plan or a document, built from chapters that are fact-checked line by line, in your choice of template, with a local player you can chat with.",
   "version": "0.7.0",
   "author": {
     "name": "Aryan Shaw"
   },
-  "homepage": "https://github.com/Aryanshaw/oldguy",
+  "homepage": "https://aryanshaw.github.io/oldguy/",
   "repository": "https://github.com/Aryanshaw/oldguy",
   "license": "MIT",
   "keywords": [
