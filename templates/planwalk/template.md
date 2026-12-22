@@ -28,8 +28,8 @@ Read the whole plan before the storyboard. Every claim cites the plan and nothin
 | `step` | one each | What it is, why, what it produces, what it depends on. |
 | `done` | one | What success looks like, the risks and open questions the plan states, and a recap. |
 
-For a spec, a step is each piece or decision, in the document's order. The trail holds at most seven stops: group small
-steps into named stages. Step chapters go through the plan in its own order.
+For a spec, a step is each piece or decision, in the document's order. If you use `trail`, it holds at most seven stops, so group
+small steps into named stages. Step chapters go through the plan in its own order.
 
 When the plan leaves something out, make nothing up:
 
@@ -62,7 +62,7 @@ const steps = trail({ stops: ['Find a farm', 'Take orders', 'Pack boxes'], done:
 const html = `<style>${pane.css}${steps.css} /* your picture's styles */</style>
 <div data-og-part="step"></div>
 <div class="og-kicker">Step 3 of 5</div><div class="og-title">Pack the first boxes</div>
-<!-- your picture: an svg in x 60 to 1130, y 260 to 720 -->
+<!-- your picture: anything you like, left of the preview (which starts at x 1170) -->
 ${steps.html}
 ${pane.html}
 <script data-oldguy-timeline>
@@ -71,10 +71,12 @@ ${pane.js}
 </script>`;
 ```
 
-- **The picture is drawn by hand for this plan.** Draw the thing itself (the orders, the boxes, the money), flat, with
-  `var(--pw-*)` colours. It names the running example, and changes on the sentence about the change.
-- **The trail** appears from the `map` chapter on: `done: 0, current: null` on the map, all done in `done`. Dashed means
-  "not explained yet", not "not built yet".
+- **The left side is yours.** Choose whatever explains this plan best: the idea, the style, the colours, the layout and
+  the motion. A scene, a map, characters, a machine, a chart, anything HTML, CSS and SVG can draw. It only has to name
+  the running example and change on the sentence about the change.
+- **The trail is a helper, not a rule.** Use it, or show where the viewer is in your own way. If you use it, it appears
+  from the `map` chapter on: `done: 0, current: null` on the map, all done in `done`, and dashed means "not explained
+  yet".
 - **A long section** is cut in the preview to the lines near each claim and its quote. If the builder says the preview
   is too big, cite fewer places or split the chapter.
 - **The preview** takes `progress` only in step chapters. It lays out and lights everything from `sentences` and
