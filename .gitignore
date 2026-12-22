@@ -15,3 +15,5 @@ player/playwright-report/
 .claude/worktrees/
 tools/art/.venv/
 tools/art/__pycache__/
+# copied from templates/ by tools/site-media.sh
+site/templates/

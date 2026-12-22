@@ -23,6 +23,7 @@
   <nav aria-label="Main">
     <a class="home" href="#top"><img src="img/mascot.svg" alt="" width="52" height="52"><span class="word">oldguy</span></a>
     <div class="links">
+      <a href="#templates">Templates</a>
       <a href="#how">How it works</a>
       <a href="#faq">FAQ</a>
       <a href="https://github.com/Aryanshaw/oldguy">GitHub</a>
@@ -64,6 +65,37 @@
     </div>
     <img class="shot rise" src="img/player.webp" alt="The oldguy player: a chapter playing, a timeline of chapters and a chat answering with file and line citations" width="1440" height="900" loading="lazy">
   </section>
+
+  <div class="zig on-dark from-cream"></div>
+
+  <section class="dark wrap channels" id="templates">
+    <h2 class="rise">Same content. <span class="or">Multiple ways to hear it.</span></h2>
+    <p class="intro rise">Code, plans, papers or plain text: pick how the old guy explains it. The fact-check is the same in every one.</p>
+    <div class="tv rise">
+      <div>
+        <div class="screen">
+          <video src="templates/tutor.mp4" poster="templates/tutor.jpg" preload="none" playsinline controls aria-label="Preview of the Old Guy Tutor template"></video>
+          <button type="button" class="play" aria-label="Play the preview" hidden></button>
+        </div>
+        <div class="under"><code data-command>/oldguy:templates tutor</code><p data-about>The new guy asks the dumb question. The old guy answers.</p></div>
+      </div>
+      <ul class="channel-list">
+        <li><button type="button" data-template="explainer" data-line="One narrator, and a scene that builds as each sentence is spoken." aria-pressed="false">
+          <img src="templates/explainer.jpg" alt="" width="96" height="58" loading="lazy"><span><b>Explainer</b><small>One calm narrator. The default.</small></span></button></li>
+        <li><button type="button" data-template="tutor" data-line="The new guy asks the dumb question. The old guy answers." aria-pressed="true">
+          <img src="templates/tutor.jpg" alt="" width="96" height="58" loading="lazy"><span><b>Old Guy Tutor</b><small>A two-person lesson</small></span></button></li>
+        <li><button type="button" data-template="old-and-new" data-line="Two characters banter under one big board. Made for phones." aria-pressed="false">
+          <img src="templates/old-and-new.jpg" alt="" width="96" height="58" loading="lazy"><span><b>Old Guy &amp; New Guy</b><small>Vertical banter over parkour</small></span></button></li>
+        <li><button type="button" data-template="codewalk" data-line="A drawing on the left, the code on the right, run by hand line by line." aria-pressed="false">
+          <img src="templates/codewalk.jpg" alt="" width="96" height="58" loading="lazy"><span><b>Code Walkthrough</b><small>Line by line, with real values</small></span></button></li>
+        <li><button type="button" data-template="planwalk" data-line="For a plan you did not write: a drawing beside the plan itself, lit line by line." aria-pressed="false">
+          <img src="templates/planwalk.jpg" alt="" width="96" height="58" loading="lazy"><span><b>Plan Walkthrough</b><small>Your spec or plan, taught</small></span></button></li>
+        <li><button type="button" data-template="real-life-analogy" data-line="The whole flow told through one analogy, like a restaurant order." aria-pressed="false">
+          <img src="templates/real-life-analogy.jpg" alt="" width="96" height="58" loading="lazy"><span><b>Real-Life Analogy</b><small>Your flow as an everyday story</small></span></button></li>
+      </ul>
+    </div>
+  </section>
+  <div class="zig on-yellow from-black"></div>
 
   <section class="yellow wrap">
     <h2 class="rise">You want to know how checkout works.</h2>

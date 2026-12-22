@@ -18,6 +18,30 @@
     setTimeout(tick, 500);
   }
 
+  // templates: the list changes what is on the one screen; a clip downloads only when it is played
+  const video = document.querySelector('.screen video');
+  const play = document.querySelector('.play');
+  const channels = [...document.querySelectorAll('[data-template]')];
+  const start = () => video.play().catch(() => {});
+  video.controls = false;
+  play.hidden = false;
+  play.addEventListener('click', start);
+  video.addEventListener('play', () => { play.hidden = true; video.controls = true; });
+  for (const channel of channels) channel.addEventListener('click', () => {
+    const id = channel.dataset.template;
+    const playing = !video.paused;
+    for (const other of channels) other.setAttribute('aria-pressed', String(other === channel));
+    video.src = `templates/${id}.mp4`;
+    video.poster = `templates/${id}.jpg`;
+    video.setAttribute('aria-label', `Preview of the ${channel.querySelector('b').textContent} template`);
+    document.querySelector('[data-command]').textContent = `/oldguy:templates ${id}`;
+    document.querySelector('[data-about]').textContent = channel.dataset.line;
+    video.controls = false;
+    play.hidden = false;
+    if (playing) start();
+  });
+  new IntersectionObserver(([seen]) => { if (!seen.isIntersecting) video.pause(); }).observe(video);
+
   const near = new IntersectionObserver((seen) => {
     if (!seen.some((s) => s.isIntersecting)) return;
     near.disconnect();

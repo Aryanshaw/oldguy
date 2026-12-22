@@ -3,7 +3,7 @@ name: pages
 on:
   push:
     branches: [master]
-    paths: ['site/**', '.github/workflows/pages.yml']
+    paths: ['site/**', 'templates/*/sample.*', 'tools/site-media.sh', '.github/workflows/pages.yml']
   workflow_dispatch:
 
 permissions:
@@ -24,6 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - uses: actions/configure-pages@v5
+      - run: sh tools/site-media.sh
       - uses: actions/upload-pages-artifact@v3
         with:
           path: site
