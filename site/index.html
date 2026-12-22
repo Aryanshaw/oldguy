@@ -1,0 +1,148 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>oldguy: ask how your code works, get a video back</title>
+<meta name="description" content="A Claude Code plugin. Ask how something in your codebase works and get a short narrated video, where every claim cites the file and lines it came from.">
+<meta property="og:title" content="Ask the old guy.">
+<meta property="og:description" content="Claude yaps. You watch. Short narrated videos about your own code, checked against the real lines.">
+<meta property="og:image" content="https://aryanshaw.github.io/oldguy/img/og.png">
+<meta property="og:url" content="https://aryanshaw.github.io/oldguy/">
+<meta property="og:type" content="website">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="theme-color" content="#14110A">
+<link rel="icon" href="img/favicon.svg" type="image/svg+xml">
+<link rel="preload" href="fonts/archivo-900.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="brand.css">
+<link rel="stylesheet" href="styles.css">
+</head>
+<body>
+
+<header class="hero dark">
+  <nav aria-label="Main">
+    <a class="home" href="#top"><img src="img/mascot.svg" alt="" width="52" height="52"><span class="word">oldguy</span></a>
+    <div class="links">
+      <a href="#how">How it works</a>
+      <a href="#faq">FAQ</a>
+      <a href="https://github.com/Aryanshaw/oldguy">GitHub</a>
+      <a class="btn y" href="#install">Install</a>
+    </div>
+  </nav>
+  <div class="grid wrap-x" id="top">
+    <div>
+      <h1>Ask the <span class="or">old guy.</span></h1>
+      <p class="sub">Claude yaps. You watch.</p>
+      <p class="lede">Ask how something in your codebase works. Get back a short narrated video, where every claim cites the file and the lines it came from.</p>
+      <div class="term">
+        <div class="bar"><i></i><i></i><i></i></div>
+        <div class="body"><span class="prompt">&gt;</span> <b>/oldguy</b> <span data-type>how does checkout work</span><span class="cur"></span></div>
+      </div>
+      <div class="cta">
+        <a class="btn mono" href="#install">npx oldguy</a>
+        <a class="btn ghost" href="https://github.com/Aryanshaw/oldguy">Star on GitHub</a>
+      </div>
+    </div>
+    <div class="card">
+      <img src="img/oldguy-full.svg" alt="The old guy, oldguy's mascot, raising a finger mid-sentence with a mug of legacy code fuel" width="1009" height="1088">
+    </div>
+  </div>
+</header>
+<div class="zig on-cream"></div>
+
+<main>
+  <section class="cream wrap opens">
+    <div class="rise">
+      <h2>A few minutes later, this opens.</h2>
+      <p>A few short chapters, a calm voice, and a chat back to Claude. Every chapter shows its sources.</p>
+      <ol class="chapters">
+        <li>One click, start to finish</li>
+        <li>What the cart sends<code>src/cart/submit.ts:12-40</code></li>
+        <li class="on">Where the price gets checked<code>api/orders/create.ts:55-71</code></li>
+        <li>Paying, and what happens if it fails<code>api/payments/charge.ts:20-48</code></li>
+      </ol>
+    </div>
+    <img class="shot rise" src="img/player.webp" alt="The oldguy player: a chapter playing, a timeline of chapters and a chat answering with file and line citations" width="1440" height="900" loading="lazy">
+  </section>
+
+  <section class="yellow wrap">
+    <h2 class="rise">You want to know how checkout works.</h2>
+    <div class="versus">
+      <div class="before box rise">
+        <h3>Before</h3>
+        <ul><li>The 40-page design doc</li><li>A Slack search</li><li>A 30-minute call</li><li>A diagram from two refactors ago</li></ul>
+      </div>
+      <div class="after box rise">
+        <h3>After</h3>
+        <div class="term">
+          <div class="bar"><i></i><i></i><i></i></div>
+          <div class="body"><span class="prompt">&gt;</span> <b>/oldguy</b> how does checkout work</div>
+        </div>
+        <p>Still confused about step 3? Ask in the chat. One click turns the answer into a new chapter.</p>
+      </div>
+    </div>
+  </section>
+  <div class="zig on-dark from-yellow"></div>
+
+  <section class="dark wrap" id="how">
+    <h2 class="rise">How it works</h2>
+    <ol class="steps">
+      <li class="s2 rise"><h3>Scope</h3><p>One flow from your question, for a beginner.</p></li>
+      <li class="s4 hot rise">
+        <h3>Verify</h3><p>Every claim cites real lines. A quote that does not match is cut.</p>
+        <div class="cites"><code>api/orders/create.ts:55-71</code><code class="cut">api/orders/price.ts:9-14</code></div>
+      </li>
+      <li class="s2 rise"><h3>Narrate</h3><p>A local voice, with captions timed to it.</p></li>
+      <li class="s2 rise"><h3>Render</h3><p>Short chapters, several at once.</p></li>
+      <li class="s2 rise"><h3>Watch</h3><p>A local player, with a chat back to Claude.</p></li>
+    </ol>
+  </section>
+  <div class="zig on-cream"></div>
+
+  <section class="cream wrap faq" id="faq">
+    <div class="rise">
+      <h2>Fair questions</h2>
+      <img src="img/mascot.svg" alt="" width="240" height="245" loading="lazy">
+    </div>
+    <div class="questions">
+      <div class="box rise"><h3>Does my code leave my machine?</h3><p>No more than it already does with Claude Code. The voice, the rendering and the player all run locally.</p></div>
+      <div class="box rise"><h3>Can it be wrong?</h3><p>It can pick a boring flow. It cannot quietly invent one: every claim is checked against the lines it cites.</p></div>
+      <div class="box rise"><h3>Why chapters, not one video?</h3><p>So a follow-up question adds a chapter instead of remaking the whole thing.</p></div>
+      <div class="box rise"><h3>What does it need?</h3><p>macOS or Linux, Node 22.18+, ffmpeg and Claude Code. <code>npx oldguy</code> sets up the rest.</p></div>
+      <div class="box rise"><h3>Why "oldguy"?</h3><p>Every team has one: the old guy who can explain anything to anyone, at length. He rambles, but he always knows the file and the line.</p></div>
+    </div>
+  </section>
+
+  <section class="yellow wrap final" id="install">
+    <h2 class="rise">Go ask it something.</h2>
+    <div class="installs rise">
+      <div><h3>Terminal</h3><code>npx oldguy</code></div>
+      <div><h3>Claude Code, as two prompts</h3><code>/plugin marketplace add Aryanshaw/oldguy</code><code>/plugin install oldguy@oldguy</code></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="game-head">
+    <h2>Ship it <span class="or">before standup.</span></h2>
+    <p class="keys"><kbd>&larr;</kbd> <kbd>&rarr;</kbd> walk &nbsp; <kbd>space</kbd> jump, hold to jump higher<br><kbd>R</kbd> restart &nbsp; <kbd>esc</kbd> give your keys back</p>
+  </div>
+  <div id="arena">
+    <canvas id="cv" tabindex="0" aria-label="A small platform game: walk the old guy to the ship button. Click it, or press space while it is focused, to play."></canvas>
+    <div class="pad" id="left"><button id="bl" type="button" aria-label="Walk left">&lt;</button><button id="br" type="button" aria-label="Walk right">&gt;</button></div>
+    <div class="pad" id="right"><button id="jump" type="button">JUMP</button></div>
+    <button id="mute" type="button">Sound on</button>
+  </div>
+  <div class="foot-links">
+    <span class="word">oldguy</span>
+    <a href="https://github.com/Aryanshaw/oldguy">GitHub</a>
+    <a href="https://www.npmjs.com/package/oldguy">npm</a>
+    <a href="https://github.com/Aryanshaw/oldguy#readme">Docs</a>
+    <a href="https://github.com/Aryanshaw/oldguy/blob/master/LICENSE">MIT licence</a>
+    <span class="end">Rendered on your machine.</span>
+  </div>
+</footer>
+
+<script src="page.js"></script>
+</body>
+</html>
